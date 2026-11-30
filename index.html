@@ -1766,7 +1766,7 @@ $('chatForm').onsubmit=async e=>{e.preventDefault();const raw=$('chatText').valu
 let chatV3State=[];
 async function chatV3Tick(){if(!user)return;const epoch=chatEpoch,room=chatRoom;const visible=currentView==='chat'&&room&&!document.hidden&&(!matchMedia('(max-width:700px)').matches||$('chatPanel').classList.contains('room-open'));try{await check(await sb.rpc('inu_chat_touch',{p_room:visible?room:null,p_id:visible?(chatRows.at(-1)?.id||0):0}));if(!visible)return;const rows=await check(await sb.rpc('inu_chat_state',{p_room:room}));if(epoch!==chatEpoch||room!==chatRoom)return;chatV3State=rows;const others=rows.filter(x=>x.uid!==user.id);const online=others.filter(x=>x.last_at&&Date.now()-new Date(x.last_at).getTime()<90000).length;const last=others.map(x=>x.last_at).filter(Boolean).sort().at(-1);$('chatTitle').textContent=(chatRoomsData.find(r=>r.room===room)?.label||'Chat')+' · '+(online?online+' online':last?'Aktif '+new Date(last).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}):'Offline');}catch(e){$('chatStatus').textContent='Messenger V3: '+e.message;}}
 </script><script>
-const INU_VAPID_PUBLIC='ISI_VAPID_PUBLIC_KEY';
+const INU_VAPID_PUBLIC='de3d5eee3e7f9c91b829bbcf216d90aea3ba096b71cc1d026fbbb3f39d46c5ff';
 let inuInstallEvent=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();inuInstallEvent=e;$('pwaInstall').hidden=false;});
 $('pwaInstall').onclick=async()=>{if(inuInstallEvent){await inuInstallEvent.prompt();inuInstallEvent=null;$('pwaInstall').hidden=true;}};
