@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Inu Chicken POS </title><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#f05a09"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="apple-touch-icon" href="./icon-192.png">
+<title>Inu Chicken POS</title><link rel="icon" href="https://drive.google.com/thumbnail?id=1dVBSCD8Vx692icERGy2i7j_LxCcgjdNN&amp;sz=w400"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#f05a09"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="apple-touch-icon" href="./icon-192.png">
 <style>
 :root{font-family:system-ui,Arial,sans-serif;color:#19202b;background:#f6f7fb}*{box-sizing:border-box}body{margin:0}header{background:#ae1622;color:white;padding:17px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px}h1{margin:0;font-size:21px}main{max-width:1200px;margin:25px auto;padding:0 16px}.panel{background:white;border:1px solid #e3e6eb;border-radius:16px;padding:20px;margin-bottom:18px;box-shadow:0 3px 16px #1b23300a}input,select,button{font:inherit;padding:11px;border-radius:9px;border:1px solid #cbd2dd}button{background:#ae1622;color:white;border:0;cursor:pointer;font-weight:650}button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#eef0f4;color:#222}.grid{display:grid;grid-template-columns:1.3fr .85fr;gap:18px}.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.product{border:1px solid #e3e6eb;background:#fff;color:#222;text-align:left;min-height:85px}.product b{display:block}.product small{display:block;color:#656c78;margin-top:7px}.flex{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.flex>*{min-width:0}.grow{flex:1}.muted{color:#6a7380}.error{color:#b91c1c}.ok{color:#137344}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #e7e9ee;padding:10px 5px;text-align:left}td:last-child,th:last-child{text-align:right}.qty{width:68px}.total{font-size:25px;font-weight:800}#app{display:none}#login{max-width:440px;margin:55px auto}#login input{width:100%;margin:7px 0 14px}#login button{width:100%}#notice{margin:12px 0;min-height:24px}.small{font-size:12px}@media(max-width:780px){.grid{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}}
 .admin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:15px}.admin-grid form{display:grid;gap:10px}.admin-grid input,.admin-grid select{width:100%}.admin-grid label{display:grid;gap:5px}.tag{background:#f4e7e8;border-radius:30px;padding:4px 9px;font-size:12px}.log-row{border-bottom:1px solid #eee;padding:12px 0;overflow-wrap:anywhere}.log-row code{font-size:12px}.mini{font-size:13px}.hint{background:#fff8e6;padding:12px;border-radius:9px;color:#78500a}#adminTabs button{background:#eee;color:#333}#adminTabs button.active{background:#ae1622;color:white}@media(max-width:780px){.admin-grid{grid-template-columns:1fr}}
@@ -408,8 +408,8 @@ body.dark-mode #cashierCheckout .cart-delete{background:#44242b;color:#fda4af;bo
 </style><style>
 #inuChatFab[hidden],#chatPanel[hidden]{display:none!important}#inuChatFab.has-unread{animation:inuPulse 1.8s infinite}@keyframes inuPulse{50%{box-shadow:0 0 0 9px #16834b30}}@media(prefers-reduced-motion:reduce){#inuChatFab.has-unread{animation:none}}
 body.inu-chat-popup #chatPanel{position:fixed!important;right:18px;bottom:18px;top:auto;left:auto;width:min(420px,calc(100vw - 36px));height:min(650px,calc(100dvh - 36px));margin:0!important;z-index:1000;display:flex!important;flex-direction:column;overflow:hidden;padding:12px;box-shadow:0 12px 50px #0005;border-radius:18px;background:#fff;color:#182337;box-sizing:border-box}body.dark-mode.inu-chat-popup #chatPanel{background:#182337;color:#f8fafc}body.inu-chat-popup #chatPanel .chat-layout{display:flex;flex-direction:column;flex:1;min-height:0;gap:6px}body.inu-chat-popup #chatPanel .chat-layout aside{display:block!important;border:0;padding:0;max-height:120px;overflow:auto}body.inu-chat-popup #chatPanel #chatRooms{display:flex;flex-wrap:wrap;gap:5px}body.inu-chat-popup #chatPanel #chatRooms button{width:auto;font-size:12px;padding:8px}body.inu-chat-popup #chatPanel aside h3,body.inu-chat-popup #chatBack{display:none!important}body.inu-chat-popup #chatPanel #chatConversation{display:flex!important;flex-direction:column;flex:1;min-height:0;gap:5px}body.inu-chat-popup #chatMessages{height:auto!important;flex:1;min-height:0;overflow:auto}#chatPanel .inu-chat-head h2{font-size:17px;margin:0}#chatPanel .inu-chat-settings{font-size:12px;margin:4px 0}#chatPanel #chatStatus{font-size:11px;margin:3px 0;overflow-wrap:anywhere}#chatPanel #chatTitle{font-size:13px;margin:3px 0}#chatPanel #chatOlder{font-size:11px;padding:5px;align-self:center}#chatPanel #chatForm{display:flex;gap:6px;margin:0}#chatPanel #chatText{flex:1;min-width:0;font-size:16px}#chatPanel .chat-bubble{position:relative;overflow-wrap:anywhere}#chatPanel .inu-message-actions{font-size:12px;margin-top:2px}#chatPanel .inu-message-actions summary{cursor:pointer;width:32px;list-style:none}#chatPanel .inu-message-actions button{font-size:12px;padding:7px;margin:2px}#chatPanel #chatSearch{font-size:16px;margin:3px 0}#management .inu-owner-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin:12px 0}#management .inu-owner-links button{text-align:left;background:#f1f5f9;color:#334155;min-height:44px}body.dark-mode #management .inu-owner-links button{background:#334155;color:#fff}#management .admin-grid{grid-template-columns:minmax(0,1fr)}#management .inu-admin-add{border:1px solid #94a3b855;border-radius:12px;padding:12px}#management .inu-admin-add summary{cursor:pointer;font-weight:700;color:#e50928;padding:6px}#management .inu-admin-add form{margin-top:12px}#management #adminTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}#management #adminTabs button{min-width:0;min-height:44px}#management .cashier-toolbar{display:flex;flex-wrap:wrap}#management .cashier-toolbar>*{flex:1;min-width:120px;max-width:100%}#management input,#management select{font-size:16px;max-width:100%}#management{overflow-wrap:anywhere} @media(max-width:700px){body.inu-chat-popup #chatPanel{inset: max(6px,env(safe-area-inset-top)) 6px auto 6px;width:auto;height:calc(var(--inu-vh,100dvh) - 12px);border-radius:12px;padding-bottom:max(10px,env(safe-area-inset-bottom))}body.inu-chat-popup #chatPanel .chat-layout aside{max-height:100px}#inuChatFab{bottom:calc(92px + env(safe-area-inset-bottom));right:14px}#management .inu-owner-links{grid-template-columns:repeat(2,minmax(0,1fr))}}
-</style></head>
-<body><div id="inuToast" role="status" aria-live="polite"><span id="inuToastText"></span><button type="button" aria-label="Tutup notifikasi" onclick="document.getElementById('inuToast').classList.remove('show')">×</button></div>
+#inuSplash{position:fixed;inset:0;z-index:99999;background:#c91424;color:white;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;transition:opacity .3s ease;pointer-events:none}#inuSplash img{width:130px;height:130px;object-fit:contain;animation:inuLogoIn .55s ease both}#inuSplash strong{font-size:23px;animation:inuLogoIn .55s ease both}#inuSplash.inu-splash-out{opacity:0}@keyframes inuLogoIn{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:scale(1)}}@media(prefers-reduced-motion:reduce){#inuSplash,#inuSplash img,#inuSplash strong{animation:none;transition:none}}.inu-att-card{padding:14px;border:1px solid #94a3b855;border-radius:12px;margin:8px 0;line-height:1.7}#myAttendancePanel input{max-width:100%}#reportPanel>.view-title{padding:18px;border-radius:16px;background:#c91424;color:white}#reportPanel>.view-title .muted{color:#fff}#reportPanel .stat-card{border-radius:16px;box-shadow:0 3px 12px #0000000a}#reportPanel .report-filters{flex-wrap:wrap}@media(max-width:700px){#reportPanel>.view-title{padding:14px}#reportPanel .stat-card strong{overflow-wrap:anywhere}#topNav [data-view=myattendance]{font-size:11px}}</style></head>
+<body><div id="inuSplash" aria-hidden="true"><img src="https://drive.google.com/thumbnail?id=1dVBSCD8Vx692icERGy2i7j_LxCcgjdNN&amp;sz=w400" alt=""><strong>Inu Chicken POS</strong></div><div id="inuToast" role="status" aria-live="polite"><span id="inuToastText"></span><button type="button" aria-label="Tutup notifikasi" onclick="document.getElementById('inuToast').classList.remove('show')">×</button></div>
 <dialog id="moreMenu" aria-labelledby="moreTitle"><h2 id="moreTitle">Menu Owner</h2><div id="moreMenuItems"></div><form method="dialog"><button class="secondary">Tutup</button></form></dialog>
 <dialog id="chartDetail"><h2>Rincian Penjualan</h2><p id="chartDetailText"></p><form method="dialog"><button>Tutup</button></form></dialog>
 <dialog id="saleSuccessDialog" aria-labelledby="saleSuccessTitle" aria-describedby="saleSuccessStatus"><div class="success-icon" aria-hidden="true">✓</div><h2 id="saleSuccessTitle">Transaksi Berhasil Disimpan!</h2><p id="saleSuccessTotal"></p><p id="saleSuccessStatus" role="status" aria-live="polite"></p><form method="dialog"><button type="submit" autofocus>OK, Lanjut Transaksi</button></form></dialog>
@@ -423,7 +423,7 @@ body.inu-chat-popup #chatPanel{position:fixed!important;right:18px;bottom:18px;t
 <button type="button" data-view="products" data-owner-only>📦 Master Produk</button>
 <button type="button" data-view="management" data-owner-only>⚙️ Pengaturan Owner</button>
 <button type="button" data-view="pin" data-owner-only>🔑 Pengaturan PIN</button>
-<button type="button" data-view="attendance" data-owner-only>🕒 Absensi</button>
+<button type="button" data-view="myattendance" data-cashier-only hidden>🕒 Absensi Saya</button><button type="button" data-view="attendance" data-owner-only>🕒 Absensi</button>
 <button type="button" data-view="salary" data-owner-only>💰 Gaji &amp; Kasbon</button>
 <button type="button" data-view="export" data-owner-only>💾 Export &amp; Import Excel</button>
 <button type="button" data-view="chat">💬 Chat <span id="chatBadge"></span></button><button type="button" id="mobileMore" data-owner-only>☰ Lainnya</button><span class="nav-spacer"></span><button type="button" id="reload" class="secondary" hidden>↻ Muat Ulang</button><button type="button" id="logout" class="nav-logout" hidden>Keluar</button>
@@ -454,7 +454,7 @@ body.inu-chat-popup #chatPanel{position:fixed!important;right:18px;bottom:18px;t
 <p><button id="pay" style="width:100%">Simpan Transaksi</button></p><p class="muted small">Transaksi disimpan dahulu di perangkat, lalu disinkronkan. Jangan hapus data browser sebelum antrean kosong.</p></section></div>
 <div class="mobile-cart-bar" aria-label="Ringkasan keranjang"><div aria-live="polite"><small id="mobileCartCount">0 item</small><strong id="mobileCartTotal">Rp 0</strong></div><button type="button" id="mobileCheckout" disabled>Bayar →</button></div>
 </div><section class="panel" id="recentPanel" hidden><h2>Penjualan Terakhir</h2><p id="salesReadStatus" class="muted small" role="status">Menunggu data penjualan...</p><button type="button" id="salesRefresh" class="secondary" style="margin-bottom:12px">↻ Muat Penjualan</button><div style="overflow-x:auto"><table><thead><tr><th>Waktu</th><th>Cabang</th><th>Metode</th><th>Status</th><th>Total</th><th>Detail Produk</th><th id="salesActionHeading">Aksi Owner</th></tr></thead><tbody id="sales"></tbody></table></div><div id="saleEditor" class="panel" hidden style="margin-top:15px;border:2px solid #fed7aa"><h3>✏️ Edit Transaksi</h3><p id="saleEditInfo" class="muted mini"></p><form id="saleEditForm"><label>Metode pembayaran <select id="saleEditMethod"><option value="tunai">Tunai</option><option value="non_tunai">QRIS</option></select></label><div id="saleEditItems" style="margin:12px 0"></div><button type="button" class="secondary" id="saleAddItem">+ Tambah Produk</button><p><strong id="saleEditTotal">Total: Rp0</strong></p><label>Alasan perubahan <input id="saleEditReason" maxlength="250" required style="width:100%" placeholder="Contoh: koreksi jumlah pesanan"></label><p class="flex"><button type="submit" id="saleEditSave">Simpan Perubahan</button><button type="button" class="secondary" id="saleEditCancel">Batal</button></p></form><p id="saleEditStatus" role="status"></p></div></section>
-<section id="attendancePanel" class="panel" hidden><h2>Riwayat Absensi Kasir (Owner)</h2><p class="muted mini">Masuk otomatis saat Kasir login; pulang saat Keluar atau pergantian hari pukul 00.00 WIB. Waktu dicatat oleh server.</p><div id="attendanceActions" class="flex" hidden><button id="clockIn" type="button" hidden>Absen Masuk</button><button id="clockOut" type="button" class="secondary" hidden>Absen Pulang</button></div><p id="attendanceStatus" role="status"></p><h3>Riwayat Absensi 30 Hari</h3><div style="overflow-x:auto"><table><thead><tr><th>Tanggal</th><th>Kasir</th><th>Cabang</th><th>Masuk</th><th>Pulang</th><th>Aksi Owner</th></tr></thead><tbody id="attendanceRows"></tbody></table></div><button id="attendanceRefresh" class="secondary" type="button">Muat Ulang Absensi</button></section>
+<section id="myAttendancePanel" class="panel" hidden><h2>Absensi Saya</h2><p id="myAttendanceName"></p><label>Bulan <input type="month" id="myAttendanceMonth"></label><p id="myAttendanceStatus" role="status"></p><div id="myAttendanceRows"></div></section><section id="attendancePanel" class="panel" hidden><h2>Riwayat Absensi Kasir (Owner)</h2><p class="muted mini">Masuk otomatis saat Kasir login; pulang saat Keluar atau pergantian hari pukul 00.00 WIB. Waktu dicatat oleh server.</p><div id="attendanceActions" class="flex" hidden><button id="clockIn" type="button" hidden>Absen Masuk</button><button id="clockOut" type="button" class="secondary" hidden>Absen Pulang</button></div><p id="attendanceStatus" role="status"></p><h3>Riwayat Absensi 30 Hari</h3><div style="overflow-x:auto"><table><thead><tr><th>Tanggal</th><th>Kasir</th><th>Cabang</th><th>Masuk</th><th>Pulang</th><th>Aksi Owner</th></tr></thead><tbody id="attendanceRows"></tbody></table></div><button id="attendanceRefresh" class="secondary" type="button">Muat Ulang Absensi</button></section>
 <dialog id="attendanceEditDialog" class="attendance-dialog"><form id="attendanceEditForm"><h3>Edit Absensi Kasir</h3><p id="attendanceEditWho" class="muted mini"></p><label>Tanggal kerja<input id="attendanceEditDate" type="date" required></label><label>Jam masuk (WIB)<input id="attendanceEditIn" type="datetime-local" required></label><label>Jam pulang (WIB, opsional)<input id="attendanceEditOut" type="datetime-local"></label><label>Alasan perubahan<input id="attendanceEditReason" minlength="5" maxlength="300" required placeholder="Minimal 5 karakter"></label><p id="attendanceEditError" class="error mini" role="alert"></p><div class="flex"><button type="button" class="secondary" id="attendanceEditCancel">Batal</button><button type="submit" id="attendanceEditSave">Simpan Perubahan</button></div></form></dialog>
 <section id="exportPanel" class="panel" hidden><h2>💾 Export &amp; Import Excel</h2><h3>Ekspor Data</h3><p class="muted">Unduh satu file Excel dengan 6 sheet: Ringkasan, Penjualan, Detail Produk, Absensi, Gaji, dan Kasbon. Khusus Owner.</p>
 <form id="excelExportForm" class="admin-grid"><label>Periode<select id="excelPeriod"><option value="today">Hari Ini</option><option value="seven">7 Hari Terakhir</option><option value="month">Bulan Ini</option><option value="custom">Tanggal Bebas</option></select></label><label>Cabang<select id="excelBranch"><option value="">Semua Cabang</option></select></label><label>Tanggal mulai<input type="date" id="excelStart" required></label><label>Tanggal akhir<input type="date" id="excelEnd" required></label><div><button type="submit" id="excelDownload">⬇ Unduh Excel (.xlsx)</button></div></form><p id="excelStatus" role="status" aria-live="polite"></p><p class="muted small">Tanggal memakai WIB. Gaji dan kasbon difilter berdasarkan tanggal pencatatan/pembayaran. Cabang gaji dan kasbon mengikuti penempatan Kasir saat ini, bukan riwayat perpindahan cabang. Ekspor bukan backup database.</p></section>
@@ -514,19 +514,24 @@ const OFFLINE_DB="inu-chicken-pos-offline-v1", OFFLINE_STORE="transactions";
 let offlineDbPromise=null,offlineSyncBusy=false,offlineTimer=null;
 function offlineDb(){
  if(!('indexedDB' in window))return Promise.reject(Error('Browser tidak mendukung penyimpanan IndexedDB.'));
- if(!offlineDbPromise)offlineDbPromise=new Promise((resolve,reject)=>{
-  const r=indexedDB.open(OFFLINE_DB,1);
-  r.onupgradeneeded=()=>{const db=r.result;if(!db.objectStoreNames.contains(OFFLINE_STORE))db.createObjectStore(OFFLINE_STORE,{keyPath:'id'})};
-  r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error||Error('IndexedDB gagal dibuka'));
- }).catch(e=>{offlineDbPromise=null;throw e});
- return offlineDbPromise;
+ if(!offlineDbPromise){
+  const pending=new Promise((resolve,reject)=>{
+   const r=indexedDB.open(OFFLINE_DB,1);
+   r.onupgradeneeded=()=>{const db=r.result;if(!db.objectStoreNames.contains(OFFLINE_STORE))db.createObjectStore(OFFLINE_STORE,{keyPath:'id'})};
+   r.onsuccess=()=>{const db=r.result;const invalidate=()=>{if(offlineDbPromise===pending)offlineDbPromise=null;};db.onclose=invalidate;db.onversionchange=()=>{invalidate();db.close()};resolve(db)};
+   r.onerror=()=>reject(r.error||Error('IndexedDB gagal dibuka'));
+  });offlineDbPromise=pending;pending.catch(()=>{if(offlineDbPromise===pending)offlineDbPromise=null});
+ }return offlineDbPromise;
 }
 async function offlineStore(mode,handler){
- const db=await offlineDb();return new Promise((resolve,reject)=>{
-  const tx=db.transaction(OFFLINE_STORE,mode),store=tx.objectStore(OFFLINE_STORE);
-  let result;try{const request=handler(store);if(request){request.onsuccess=()=>{result=request.result};request.onerror=()=>reject(request.error)}}catch(e){reject(e);return}
-  tx.oncomplete=()=>resolve(result);tx.onerror=()=>reject(tx.error||Error('Gagal menyimpan antrean'));tx.onabort=()=>reject(tx.error||Error('Penyimpanan dibatalkan'));
- });
+ for(let attempt=0;attempt<2;attempt++){
+  const pending=offlineDb(),db=await pending;let tx;
+  try{tx=db.transaction(OFFLINE_STORE,mode)}catch(e){if(e.name!=='InvalidStateError'||attempt)throw e;if(offlineDbPromise===pending)offlineDbPromise=null;db.close();continue;}
+  return new Promise((resolve,reject)=>{
+   let result;tx.oncomplete=()=>resolve(result);tx.onerror=()=>reject(tx.error||Error('Gagal menyimpan antrean'));tx.onabort=()=>reject(tx.error||Error('Penyimpanan dibatalkan'));
+   try{const request=handler(tx.objectStore(OFFLINE_STORE));if(request){request.onsuccess=()=>{result=request.result};request.onerror=()=>reject(request.error)}}catch(e){try{tx.abort()}catch(_){}reject(e)}
+  });
+ }
 }
 const offlinePut=item=>offlineStore('readwrite',s=>s.put(item));
 const offlineDelete=id=>offlineStore('readwrite',s=>s.delete(id));
@@ -600,10 +605,10 @@ function showView(view){
  placeStockMonitor(view);
  if(!profile)return;
  const owner=profile.role==="owner";
- const valid=["report","transaction","recent","products","management","pin","attendance","salary","export","import","expenses","chat"];
- if(!valid.includes(view)||( !owner && !["transaction","recent","chat"].includes(view)))view=owner?"report":"transaction";
+ const valid=["report","transaction","recent","products","management","pin","attendance","myattendance","salary","export","import","expenses","chat"];
+ if(!valid.includes(view)||( !owner && !["transaction","recent","chat","myattendance"].includes(view)))view=owner?"report":"transaction";
  currentView=view; document.body.classList.toggle("inu-cashier",!owner);
- const sections={report:"reportPanel",transaction:"transactionArea",recent:"recentPanel",products:"ownerPanel",management:"management",pin:"ownerPinPanel",attendance:"attendancePanel",salary:"salaryPanel",export:"exportPanel",import:"importPanel",expenses:"expensePanel",chat:"chatPanel"};
+ const sections={report:"reportPanel",transaction:"transactionArea",recent:"recentPanel",products:"ownerPanel",management:"management",pin:"ownerPinPanel",attendance:"attendancePanel",myattendance:"myAttendancePanel",salary:"salaryPanel",export:"exportPanel",import:"importPanel",expenses:"expensePanel",chat:"chatPanel"};
  Object.entries(sections).forEach(([name,id])=>{$(id).hidden=name!==view && !(view==="export" && name==="import")});
  document.querySelectorAll("#topNav [data-view]").forEach(b=>{b.classList.toggle("active",b.dataset.view===view);b.setAttribute("aria-current",b.dataset.view===view?"page":"false")});
  $("branchToolbar").hidden=profile.role==="kasir"||!["transaction","recent"].includes(view);
@@ -614,6 +619,7 @@ function showView(view){
  if(view==="transaction"&&profile.role==="kasir")refreshCashierAwareness().catch(console.warn);
   if(view==="import"||view==="export")initImportPenjualan();
  if(view==="attendance")loadAttendance();
+ if(view==="myattendance")loadMyAttendance();
   if(view==="export")initExcelExport();
   if(view==="salary")loadSalaryScreen();
  if(view==="recent")loadSales().catch(e=>message(e.message,true));
@@ -833,7 +839,7 @@ async function inuEnforceCashierDay(){
 setInterval(()=>{inuEnforceCashierDay().catch(console.warn)},1000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)inuEnforceCashierDay().catch(console.warn)});
 window.addEventListener("focus",()=>inuEnforceCashierDay().catch(console.warn));
-function showLogin(){chatStop();if(offlineTimer){clearInterval(offlineTimer);offlineTimer=null}$("offlineStrip").hidden=true;$("cashierAttendanceStatus").hidden=true;document.body.classList.remove("logged-in");currentView=null;user=null;profile=null;$("attendancePanel").hidden=true;$("ownerPinPanel").hidden=true;$("login").style.display="block";$("app").style.display="none";$("identity").textContent=""}
+function showLogin(){ $("myAttendanceRows").replaceChildren(); $("myAttendancePanel").hidden=true;chatStop();if(offlineTimer){clearInterval(offlineTimer);offlineTimer=null}$("offlineStrip").hidden=true;$("cashierAttendanceStatus").hidden=true;document.body.classList.remove("logged-in");currentView=null;user=null;profile=null;$("attendancePanel").hidden=true;$("ownerPinPanel").hidden=true;$("login").style.display="block";$("app").style.display="none";$("identity").textContent=""}
 async function check(res){if(res.error)throw res.error;return res.data}
 async function start(){
  const {data:{session}}=await sb.auth.getSession();
@@ -843,7 +849,8 @@ async function start(){
   profile=await check(await sb.from("profiles").select("id,role,branch_id,display_name,active").eq("id",user.id).single());
   if(!profile.active||!["owner","kasir"].includes(profile.role))throw Error("Profil belum aktif atau peran tidak valid.");
   $("login").style.display="none";$("app").style.display="block";document.body.classList.add("logged-in");document.querySelectorAll("#topNav [data-owner-only]").forEach(b=>b.hidden=profile.role!=="owner");
-  $("identity").textContent=profile.display_name||user.email;
+  document.querySelectorAll("[data-cashier-only]").forEach(b=>b.hidden=profile.role!=="kasir");
+ $("identity").textContent=profile.display_name||user.email;
   $("role").textContent=profile.role==="owner"?"Owner":"";$("roleTop").textContent=profile.role==="owner"?"OWNER":(profile.display_name||"KASIR");
   $("ownerPanel").hidden=true;$("ownerPinPanel").hidden=true;
   $("management").hidden=true;
@@ -1280,6 +1287,21 @@ $('attendanceEditForm').addEventListener('submit',async e=>{
 });
 // ABSENSI: owner melihat semua, kasir hanya diri sendiri (dibatasi di RPC server)
 const attendanceTime=x=>x?new Date(x).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',hour12:false}):'—';
+
+let myAttendanceRequest=0;
+async function loadMyAttendance(){
+ if(profile?.role!=='kasir')return;
+ const id=user.id, token=++myAttendanceRequest, month=$('myAttendanceMonth'), status=$('myAttendanceStatus'), list=$('myAttendanceRows');
+ const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ month.max=today.slice(0,7);if(!month.value)month.value=month.max;
+ $('myAttendanceName').textContent=profile.display_name||'Kasir';list.replaceChildren();status.textContent='Memuat absensi…';
+ try{const days=Math.max(1,Math.ceil((Date.parse(today)-Date.parse(month.value+'-01'))/86400000)+1);const rows=await check(await sb.rpc('attendance_history',{p_days:days}));if(token!==myAttendanceRequest||user?.id!==id||profile?.role!=='kasir')return;
+ const own=rows.filter(a=>a.cashier_id===id&&a.work_date.startsWith(month.value)).sort((a,b)=>b.work_date.localeCompare(a.work_date));status.textContent=own.length+' hari tercatat';
+ for(const a of own){const card=document.createElement('div');card.className='inu-att-card';const duration=a.checked_out_at&&a.checked_in_at?Math.max(0,Math.floor((new Date(a.checked_out_at)-new Date(a.checked_in_at))/60000)):null;card.textContent=a.work_date+' · Masuk '+attendanceTime(a.checked_in_at)+' · Pulang '+attendanceTime(a.checked_out_at)+(duration===null?'':' · '+Math.floor(duration/60)+'j '+duration%60+'m');list.append(card)}
+ }catch(e){if(token===myAttendanceRequest&&user?.id===id)status.textContent='Gagal memuat absensi: '+e.message;}
+}
+$('myAttendanceMonth').onchange=loadMyAttendance;
+
 async function loadAttendance(){
  if(!profile||profile.role!=="owner")return;
  try{
@@ -1455,7 +1477,7 @@ $("salaryForm").addEventListener("submit",async e=>{
  }catch(err){invalidateSalaryPreview();salaryStatus("salaryPayStatus","Pembayaran belum dapat dikonfirmasi: "+err.message+". Periksa riwayat sebelum mencoba lagi.",true)}
 });
 
-updateCash();start();
+updateCash();start().finally(()=>{const el=$("inuSplash");el.classList.add("inu-splash-out");setTimeout(()=>el.remove(),350)});
 
 // === OWNER EXCEL EXPORT (data diambil melalui RPC owner-only) ===
 function excelWibToday(){return jakartaDate().toISOString().slice(0,10)}
