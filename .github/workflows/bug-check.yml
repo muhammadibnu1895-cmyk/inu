@@ -1,0 +1,124 @@
+name: INU POS Bug Checker
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare isolated tests
+        run: |
+          mkdir -p "$RUNNER_TEMP/check/tests"
+          cp -a "$GITHUB_WORKSPACE/." "$RUNNER_TEMP/check/"
+          cd "$RUNNER_TEMP/check"
+          echo '{"private":true,"devDependencies":{"@playwright/test":"1.56.1"}}' > package.json
+          cat > playwright.config.cjs <<'EOF'
+          module.exports={testDir:'tests',reporter:[['list'],['json',{outputFile:'results.json'}],['html',{open:'never'}]],use:{baseURL:'http://127.0.0.1:8765',serviceWorkers:'block',screenshot:'only-on-failure'},webServer:{command:'python3 -m http.server 8765 --bind 127.0.0.1',url:'http://127.0.0.1:8765/index.html'},projects:[320,360,390,430,768,1366].map(width=>({name:'chromium-'+width,use:{browserName:'chromium',viewport:{width,height:844}}}))};
+          EOF
+          cat > tests/pos.spec.js <<'EOF'
+          const {test,expect}=require('@playwright/test');
+          const errors=new WeakMap();
+          test.beforeEach(async({page})=>{
+            const list=[];errors.set(page,list);page.on('pageerror',e=>list.push(e.message));
+            await page.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin==='http://127.0.0.1:8765')return r.continue();if(u.pathname.endsWith('/supabase.min.js'))return r.fulfill({contentType:'application/javascript',body:'window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:null}})}})};'});if(u.pathname.endsWith('/xlsx.full.min.js'))return r.fulfill({contentType:'application/javascript',body:'window.XLSX={};'});return r.abort();});
+            await page.goto('/index.html');await expect(page.locator('#login')).toBeVisible();
+          });
+          test('Login: no uncaught JS errors',async({page})=>expect(errors.get(page)).toEqual([]));
+          test('Login: no horizontal overflow',async({page})=>expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(2));
+          test('Kasir: card plus minus qty delete total',async({page})=>{await page.evaluate(()=>{user={id:'test-user'};profile={role:'kasir',branch_id:'test-branch'};products=[{id:'test-a',name:'Nasi+Ayam',price:15000}];cart.clear();document.body.classList.add('logged-in','inu-cashier');$('login').style.display='none';$('app').style.display='block';$('transactionArea').hidden=false;$('branch').replaceChildren(new Option('Test','test-branch'));renderProducts();renderCart();});const card=page.locator('article[data-name="Nasi+Ayam"]');const qty=card.locator('[data-count147]');const plus=card.locator('.native-qty [data-product]');await plus.click();await plus.click();await expect(qty).toHaveValue('2');await card.locator('[data-minus147]').click();await expect(qty).toHaveValue('1');await qty.fill('4');await qty.press('Tab');await expect(page.locator('#mobileCartTotal')).toContainText('60.000');await card.locator('[data-delete10]').click();await expect(qty).toHaveValue('0');});
+          test('Belanja: autocomplete and total',async({page})=>{const result=await page.evaluate(()=>{user={id:'test-user'};$('expenseBranch').replaceChildren(new Option('Test','test-branch'));rememberExpenses11([{name:'Minyak Goreng',branch:'test-branch',note:'Qty: 2 Liter × 20000',amount:40000}]);$('expenseName').value='Minyak Goreng';$('expenseUnit').value='';$('expensePrice').value='';$('expenseQty').value='5';$('expenseName').dispatchEvent(new Event('change'));return [$('expenseUnit').value,$('expensePrice').value,$('expenseAmount').value];});expect(result).toEqual(['Liter','20000','100000']);});
+          test('Master Produk: edit dialog',async({page})=>{await page.evaluate(()=>{user={id:'test-user'};profile={role:'owner'};editMaster11({id:'test-a',name:'Nasi+Ayam',price:15000,active:true});});const d=page.locator('#masterEdit11');await expect(d).toBeVisible();await expect(d.locator('input').first()).toHaveValue('Nasi+Ayam');});
+          EOF
+      - name: Syntax check
+        working-directory: ${{ runner.temp }}/check
+        run: |
+          node -e 'const fs=require("fs"),vm=require("vm");for(const m of fs.readFileSync("index.html","utf8").matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){if(!/\bsrc\s*=/.test(m[1]))new vm.Script(m[2]);}JSON.parse(fs.readFileSync("version.json","utf8"));'
+      - name: Install test dependencies
+        working-directory: ${{ runner.temp }}/check
+        run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: Browser tests
+        working-directory: ${{ runner.temp }}/check
+        run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: inu-pos-bug-report
+          path: |
+            ${{ runner.temp }}/check/playwright-report/
+            ${{ runner.temp }}/check/test-results/
+          retention-days: 14
+      - name: Sanitize summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/summary"
+          python3 - <<'PY'
+          import os,json,pathlib,datetime,re
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])
+          d=dict(schema=1,commit=os.environ['GITHUB_SHA'],run_id=os.environ['GITHUB_RUN_ID'],run_attempt=os.environ['GITHUB_RUN_ATTEMPT'],status=os.environ['JOB_STATUS'],updated_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),tests=[],complete=False,version=None)
+          try:
+              v=json.loads((root/'check/version.json').read_text())['version']
+              if re.fullmatch(r'[0-9]+(?:\.[0-9]+)+',v): d['version']=v
+          except Exception: pass
+          allowed={'Login: no uncaught JS errors','Login: no horizontal overflow','Kasir: card plus minus qty delete total','Belanja: autocomplete and total','Master Produk: edit dialog'}
+          def walk(suites):
+              for s in suites:
+                  for spec in s.get('specs',[]):
+                      for t in spec.get('tests',[]):
+                          if spec['title'] in allowed and t.get('projectName') in ['chromium-'+str(w) for w in (320,360,390,430,768,1366)]:
+                              d['tests'].append(dict(name=spec['title'],project=t['projectName'],status=t['status'] if t['status'] in ('expected','unexpected','flaky','skipped') else 'unknown'))
+                  walk(s.get('suites',[]))
+          try:
+              walk(json.loads((root/'check/results.json').read_text())['suites'])
+              d['complete']=len(d['tests'])==30 and all(t['status'] in ('expected','unexpected','flaky') for t in d['tests'])
+          except Exception: pass
+          (root/'summary/bug-report.json').write_text(json.dumps(d))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: inu-public-summary
+          path: ${{ runner.temp }}/summary/bug-report.json
+  publish:
+    needs: test
+    if: ${{ always() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: inu-bug-report-publish
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: inu-public-summary
+          path: ${{ runner.temp }}/summary
+      - name: Publish sanitized report
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          parent=()
+          if git ls-remote --exit-code --heads origin bug-reports >/dev/null; then
+            git fetch origin refs/heads/bug-reports
+            old=$(git rev-parse FETCH_HEAD)
+            git show "$old:bug-report.json" > "$RUNNER_TEMP/old.json"
+            if python3 -c 'import json,sys; a,b=[json.load(open(x)) for x in sys.argv[1:]]; sys.exit(0 if (int(a["run_id"]),int(a["run_attempt"])) >= (int(b["run_id"]),int(b["run_attempt"])) else 1)' "$RUNNER_TEMP/old.json" "$RUNNER_TEMP/summary/bug-report.json"; then exit 0; fi
+            parent=(-p "$old")
+          fi
+          blob=$(git hash-object -w "$RUNNER_TEMP/summary/bug-report.json")
+          tree=$(printf '100644 blob %s\tbug-report.json\n' "$blob" | git mktree)
+          commit=$(git commit-tree "$tree" "${parent[@]}" -m 'Publish sanitized bug report')
+          git push origin "$commit:refs/heads/bug-reports"
