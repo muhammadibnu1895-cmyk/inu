@@ -58,6 +58,7 @@ jobs:
           test('Review: pending retains local record',async({page})=>{const result=await page.evaluate(async()=>{user={id:'qc-a'};profile={role:'kasir'};const item={id:'r1',cashier_id:'qc-a',sold_at:'2026-01-01',reviewPending:true};await offlinePut(item);sb.rpc=async(n)=>({data:n==='inu_offline_review_status'?[]:'pending'});return [await offlineReviewStep(item,{}),(await offlineOwn()).length]});expect(result).toEqual([false,1]);});
           test('Review: approved requires matching sale',async({page})=>{const result=await page.evaluate(async()=>{user={id:'qc-a'};const item={id:'r1',cashier_id:'qc-a',sold_at:'2026-01-01',reviewPending:true};await offlinePut(item);sb.rpc=async(n)=>({data:n==='inu_offline_review_status'?[{request_id:'r1',status:'approved',sale_id:'s1'}]:'wrong'});try{await offlineReviewStep(item,{});return false}catch{return (await offlineOwn()).length===1}});expect(result).toBe(true);});
           test('Review: owner safe rendering',async({page})=>{await page.evaluate(async()=>{user={id:'owner'};profile={role:'owner'};sb.rpc=async()=>({data:[{request_id:'r1',cashier_name:'<img src=x>',branch_name:'Test',status:'pending',total:1000,sold_at:'2026-01-01',payload:{items:[]}}]});reviewOwnerOpen()});await expect(page.locator('#reviewOwnerRows')).toContainText('<img src=x>');await expect(page.locator('#reviewOwnerRows img')).toHaveCount(0);});
+          test('Review: submission network failure preserves marker',async({page})=>{const result=await page.evaluate(async()=>{user={id:'qc-a'};profile={role:'kasir'};await offlinePut({id:'r1',cashier_id:'qc-a',sold_at:'2026-01-01',items:[],payment_method:'non_tunai'});sb.rpc=async(n)=>n==='create_sale_offline'?{error:{message:'INU_PRICE_REVIEW_REQUIRED'}}:n==='inu_offline_review_status'?{data:[]}:{error:{message:'Failed to fetch'}};await offlineSync();const rows=await offlineOwn();return [rows.length,rows[0]?.reviewPending,rows[0]?.retryable]});expect(result).toEqual([1,true,false]);});
           EOF
       - name: Syntax check
         working-directory: ${{ runner.temp }}/check
@@ -91,7 +92,7 @@ jobs:
               v=json.loads((root/'check/version.json').read_text())['version']
               if re.fullmatch(r'[0-9]+(?:\.[0-9]+)+',v): d['version']=v
           except Exception: pass
-          allowed={'Login: no uncaught JS errors','Login: no horizontal overflow','Kasir: card plus minus qty delete total','Belanja: autocomplete and total','Master Produk: edit dialog','Mobile: all panel layout screenshots','Belanja: cleared qty clears total','Belanja: decimal qty total','Gaji: invalidation disables payment','Popup: native method preserved','Popup: managed open close reopen','Messenger: viewport height set','Update: version markers agree','Update: rejects mismatched release HTML','Update: active account prevents automatic reload','IndexedDB: reconnect preserves pending transaction','IndexedDB: queue isolated by cashier','PWA: worker activates and serves offline shell','Queue monitor: cashier reports own pending only','Queue monitor: owner renders stale and unknown safely','Queue monitor: RPC failure preserves queue','Queue monitor: four status indicators','Review: pending retains local record','Review: approved requires matching sale','Review: owner safe rendering'}
+          allowed={'Login: no uncaught JS errors','Login: no horizontal overflow','Kasir: card plus minus qty delete total','Belanja: autocomplete and total','Master Produk: edit dialog','Mobile: all panel layout screenshots','Belanja: cleared qty clears total','Belanja: decimal qty total','Gaji: invalidation disables payment','Popup: native method preserved','Popup: managed open close reopen','Messenger: viewport height set','Update: version markers agree','Update: rejects mismatched release HTML','Update: active account prevents automatic reload','IndexedDB: reconnect preserves pending transaction','IndexedDB: queue isolated by cashier','PWA: worker activates and serves offline shell','Queue monitor: cashier reports own pending only','Queue monitor: owner renders stale and unknown safely','Queue monitor: RPC failure preserves queue','Queue monitor: four status indicators','Review: pending retains local record','Review: approved requires matching sale','Review: owner safe rendering','Review: submission network failure preserves marker'}
           def walk(suites):
               for s in suites:
                   for spec in s.get('specs',[]):
@@ -101,7 +102,7 @@ jobs:
                   walk(s.get('suites',[]))
           try:
               walk(json.loads((root/'check/results.json').read_text())['suites'])
-              d['complete']=len(d['tests'])==150 and all(t['status'] in ('expected','unexpected','flaky') for t in d['tests'])
+              d['complete']=len(d['tests'])==156 and all(t['status'] in ('expected','unexpected','flaky') for t in d['tests'])
           except Exception: pass
           (root/'summary/bug-report.json').write_text(json.dumps(d))
           PY
