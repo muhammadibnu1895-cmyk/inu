@@ -655,7 +655,7 @@ dialog[open] .inu-head148 .inu-close148{flex:0 0 44px;margin-left:auto!important
 .expense-footer19 #expenseCancel{grid-column:1/-1}
 }
 @media(min-width:701px){.expense-fields19,.expense-footer19{display:contents}}
-</style></head>
+</style><style id="inu-popup-hotfix-114191">@media(max-width:700px){#salaryPanel:has(#salaryCashier) label:has(> #salaryCashier){display:none!important}.m146-sheet-content #salaryForm,.m146-sheet-content #advanceForm{display:grid!important;grid-template-columns:minmax(0,1fr);gap:12px}.m146-sheet-content :is(#salaryForm,#advanceForm) label{display:flex;flex-direction:column;gap:5px;margin:0;min-width:0}.m146-sheet-content :is(#salaryForm,#advanceForm) :is(input,button){width:100%;min-height:48px;box-sizing:border-box}.m146-sheet-content #salaryPreviewResult[hidden]{display:none!important}.m146-sheet-content #salaryPayBtn{position:sticky;bottom:0;z-index:2}.m146-sheet-content #salaryPayStatus{overflow-wrap:anywhere}}</style></head>
 <body><div id="inuSplash" aria-hidden="true"><img src="https://drive.google.com/thumbnail?id=1dVBSCD8Vx692icERGy2i7j_LxCcgjdNN&amp;sz=w400" alt=""><strong>Inu Chicken POS</strong></div><div id="inuToast" role="status" aria-live="polite"><span id="inuToastText"></span><button type="button" aria-label="Tutup notifikasi" onclick="document.getElementById('inuToast').classList.remove('show')">×</button></div>
 <dialog id="moreMenu" aria-labelledby="moreTitle"><h2 id="moreTitle">Menu Owner</h2><div id="moreMenuItems"></div><form method="dialog"><button class="secondary">Tutup</button></form></dialog>
 <dialog id="chartDetail"><h2>Rincian Penjualan</h2><p id="chartDetailText"></p><form method="dialog"><button>Tutup</button></form></dialog>
@@ -845,7 +845,7 @@ function placeStockMonitor(view){
  if(!panel.hidden)refreshStockMonitor().catch(console.warn);
 }
 function showView(view){
- if(typeof closeForm144==="function")closeForm144();
+ if(typeof closeForm144==="function")closeForm144();for(const d of document.querySelectorAll('dialog.m146-sheet[open]'))d.close();
  if(view==="chat"&&profile){openFloatingChat();return;}
  closeFloatingChat();
  placeStockMonitor(view);
@@ -2104,8 +2104,8 @@ async function refreshPush141(){try{const r=await navigator.serviceWorker?.getRe
 $('chatBell141').onclick=()=>{const d=document.querySelector('.inu-chat-settings');d.open=!d.open;if(d.open)refreshPush141();};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-pay]');if(!b||profile?.role!=='owner')return;if(b.dataset.pay){$('advanceOnly141').hidden=b.dataset.pay==='wage';$('wageOnly141').hidden=b.dataset.pay==='advance';showView('salary');}else showView(b.dataset.go);});
 </script><div id="update142" role="status" hidden></div><script>
-const INU_APP_VERSION='11.4.19';
-const INU_VERSION142='11.4.19'; // compatibility with V11.4.2 updater
+const INU_APP_VERSION='11.4.19.1';
+const INU_VERSION142='11.4.19.1'; // compatibility with V11.4.2 updater
 function openPayment142(){if(busy||!cart.size)return;closeFloatingChat();$('payError142').textContent='';updateCash();$('payment142').showModal();document.body.classList.add('pay-open142');}
 $('openPay142').onclick=openPayment142;$('closePay142').onclick=()=>{if(!busy)$('payment142').close()};$('payment142').addEventListener('cancel',e=>{if(busy)e.preventDefault()});$('payment142').addEventListener('close',()=>document.body.classList.remove('pay-open142'));
 const navIcons142={report:['Dashboard','M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'],transaction:['Kasir','M2 3h3l3 13h11l3-9H6M9 21h.01M18 21h.01'],recent:['Penjualan','M5 3h14v18l-3-2-4 2-4-2-3 2zM8 8h8M8 12h8'],expenses:['Catatan Belanja','M5 3h14v18H5zM8 8h8M8 12h8'],products:['Master Produk','M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10'],staff:['Kepegawaian','M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-4'],management:['Pengaturan Owner','M12 3v3M12 18v3M3 12h3M18 12h3M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8'],myattendance:['Absensi Saya','M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2'],more:['Lainnya','M3 6h18M3 12h18M3 18h18']};
@@ -2128,7 +2128,7 @@ function openForm144(id,title){const el=$(id);if(!el)return;if(!m144Mobile.match
 m144Dialog.querySelector('button').onclick=()=>{if(m144Moved?.el.querySelector('button:disabled')){ /* disabled preview buttons are not necessarily busy */ }closeForm144()};m144Dialog.addEventListener('cancel',e=>{e.preventDefault();closeForm144()});m144Dialog.addEventListener('close',closeForm144);
 function icon144(path){return `<svg class="m144-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`}
 function launch144(id,title){const el=$(id);if(!el)return;el.classList.add('m144-form');const b=document.createElement('button');b.type='button';b.className='m144-launch';b.innerHTML=icon144('M12 5v14M5 12h14')+title;el.before(b);b.onclick=()=>openForm144(id,title);}
-launch144('expenseForm','Tambah Belanja');launch144('productForm','Tambah Produk');launch144('stockForm','Tambah Produksi');launch144('advanceForm','Tambah Kasbon');launch144('salaryForm','Hitung / Bayar Gaji');
+launch144('expenseForm','Tambah Belanja');launch144('productForm','Tambah Produk');launch144('stockForm','Tambah Produksi');
 $('expenseCancel').addEventListener('click',closeForm144);
 const expenseSummary144=document.createElement('div');expenseSummary144.className='m144-summary';$('expenseStatus').before(expenseSummary144);
 const ef144=document.createElement('div');ef144.className='m144-filter';ef144.innerHTML='<input type="search" placeholder="Cari belanja" aria-label="Cari belanja"><select aria-label="Filter cabang"><option value="">Semua cabang</option></select><select aria-label="Filter periode"><option value="">Semua tanggal</option><option value="today">Hari ini</option><option value="month">Bulan ini</option><option value="custom">Tanggal bebas</option></select><label hidden>Dari<input type="date" aria-label="Tanggal awal belanja"></label><label hidden>Sampai<input type="date" aria-label="Tanggal akhir belanja"></label>';$('expenseStatus').after(ef144);
@@ -2164,9 +2164,9 @@ const mobile=matchMedia('(max-width:700px)');
 const node=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
 const btn=(txt,fn)=>{const b=node('button','',txt);b.type='button';b.onclick=fn;return b};
 const sheet=document.createElement('dialog');sheet.className='m145-detail';sheet.innerHTML='<header><h3></h3><button type="button" class="secondary" aria-label="Tutup">×</button></header><div class="m146-sheet-content"></div>';document.body.append(sheet);let moved=[];
-function restore(){for(const [el,anchor] of moved){anchor.after(el);anchor.remove()}moved=[];if(sheet.open)sheet.close()}
-sheet.querySelector('button').onclick=restore;sheet.addEventListener('close',restore);sheet.addEventListener('cancel',e=>{e.preventDefault();restore()});
-function openSheet(title,els){restore();sheet.querySelector('h3').textContent=title;for(const el of els){if(!el)continue;const a=document.createComment('146');el.before(a);moved.push([el,a]);sheet.lastElementChild.append(el)}sheet.showModal()}
+function restore(){for(const [el,anchor,wasHidden] of moved){anchor.after(el);anchor.remove();el.hidden=wasHidden}moved=[];if(sheet.open)sheet.close()}
+sheet.querySelector('button').onclick=restore;sheet.addEventListener('close',()=>{if(!sheet.open)restore()});sheet.addEventListener('cancel',e=>{e.preventDefault();restore()});
+function openSheet(title,els){closeForm144();restore();sheet.querySelector('h3').textContent=title;for(const el of els){if(!el)continue;const a=document.createComment('146');el.before(a);moved.push([el,a,el.hidden]);el.hidden=false;sheet.lastElementChild.append(el)}sheet.showModal()}
 mobile.addEventListener('change',()=>{if(sheet.open)restore()});
 function listAdmin(id,kind){const root=$(id),list=node('div','m146-only');root.after(list);const paint=()=>{list.replaceChildren();const table=root.querySelector('table');if(!table){list.append(node('p','m146-empty',root.textContent||'Belum ada data'));return}table.parentElement.classList.add('m146-source');const box=node('div','m146-list');list.append(box);for(const tr of table.tBodies[0].rows){const v=[...tr.cells].map(c=>c.textContent.trim());const select=tr.querySelector('select');const name=kind==='cashier'?v[0]:v[1];const branch=()=>select?.selectedOptions[0]?.textContent||'Belum ada cabang';box.append(card145(name,kind==='cashier'?branch():v[0], '',kind==='cashier'?v[1]:v[2],kind==='cashier'?paths145.person:'M3 9l2-5h14l2 5M4 9v11h16V9M9 20v-7h6v7M3 9h18',()=>{showDetail145(name,kind==='cashier'?[['Status',v[1]],['Cabang',branch()]]:[['Kode',v[0]],['Status',v[2]]]);if(select){const copy=select.cloneNode(true);copy.removeAttribute('data-assign');copy.value=select.value;const label=node('label','','Pindah cabang');label.append(copy);detail145.querySelector('.m145-extra').append(label);const original=tr.querySelector('[data-save-assign]');const save=action145('Simpan cabang',()=>{select.value=copy.value;select.dispatchEvent(new Event('change',{bubbles:true}));if(!original.disabled){detail145.close();original.click()}});save.disabled=copy.value===select.value;copy.onchange=()=>save.disabled=copy.value===select.value}}))}};new MutationObserver(paint).observe(root,{childList:true,subtree:true});root.addEventListener('change',paint);paint()}
 listAdmin('cashierList','cashier');listAdmin('branchList','branch');
