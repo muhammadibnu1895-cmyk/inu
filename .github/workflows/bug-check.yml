@@ -45,11 +45,14 @@ jobs:
           test('Popup: native method preserved',async({page})=>{expect(await page.evaluate(()=>!HTMLDialogElement.prototype.showModal.toString().includes('managedOpen24'))).toBeTruthy();});
           test('Popup: managed open close reopen',async({page})=>{expect(await page.evaluate(()=>{const d=document.createElement('dialog');document.body.append(d);window.inuManagedOpen24(d);const a=d.open;d.close();window.inuManagedOpen24(d);const b=d.open;d.close();d.remove();return a&&b})).toBeTruthy();});
           test('Messenger: viewport height set',async({page})=>{expect(await page.evaluate(()=>parseInt(document.documentElement.style.getPropertyValue('--inu-chat-height24'))>0)).toBeTruthy();});
+          test('Update: version markers agree',async({page})=>{const v=JSON.parse(require('fs').readFileSync('version.json','utf8')).version;expect(await page.evaluate(()=>[INU_APP_VERSION,INU_VERSION142])).toEqual([v,v]);});
+          test('Update: rejects mismatched release HTML',async({page})=>{await page.route('**/version.json?*',r=>r.fulfill({json:{version:'99.99.99'}}));await page.route('**/index.html?release=99.99.99*',r=>r.fulfill({contentType:'text/html',body:'<html>old release</html>'}));await page.evaluate(async()=>{updateReady142=null;updateBusy142=false;await checkUpdate142()});expect(await page.evaluate(()=>updateReady142)).toBeNull();});
+          test('Update: active account prevents automatic reload',async({page})=>{await page.evaluate(()=>{user={id:'qc-user'};updateReady142='99.99.99';applyUpdate142()});expect(await page.evaluate(()=>user.id)).toBe('qc-user');expect(page.url()).not.toContain('release=');});
           EOF
       - name: Syntax check
         working-directory: ${{ runner.temp }}/check
         run: |
-          node -e 'const fs=require("fs"),vm=require("vm");for(const m of fs.readFileSync("index.html","utf8").matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){if(!/\bsrc\s*=/.test(m[1]))new vm.Script(m[2]);}JSON.parse(fs.readFileSync("version.json","utf8"));'
+          node -e 'const fs=require("fs"),vm=require("vm");for(const m of fs.readFileSync("index.html","utf8").matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){if(!/\bsrc\s*=/.test(m[1]))new vm.Script(m[2]);}JSON.parse(fs.readFileSync("version.json","utf8"));new vm.Script(fs.readFileSync("service-worker.js","utf8"));'
       - name: Install test dependencies
         working-directory: ${{ runner.temp }}/check
         run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
@@ -78,7 +81,7 @@ jobs:
               v=json.loads((root/'check/version.json').read_text())['version']
               if re.fullmatch(r'[0-9]+(?:\.[0-9]+)+',v): d['version']=v
           except Exception: pass
-          allowed={'Login: no uncaught JS errors','Login: no horizontal overflow','Kasir: card plus minus qty delete total','Belanja: autocomplete and total','Master Produk: edit dialog','Mobile: all panel layout screenshots','Belanja: cleared qty clears total','Belanja: decimal qty total','Gaji: invalidation disables payment','Popup: native method preserved','Popup: managed open close reopen','Messenger: viewport height set'}
+          allowed={'Login: no uncaught JS errors','Login: no horizontal overflow','Kasir: card plus minus qty delete total','Belanja: autocomplete and total','Master Produk: edit dialog','Mobile: all panel layout screenshots','Belanja: cleared qty clears total','Belanja: decimal qty total','Gaji: invalidation disables payment','Popup: native method preserved','Popup: managed open close reopen','Messenger: viewport height set','Update: version markers agree','Update: rejects mismatched release HTML','Update: active account prevents automatic reload'}
           def walk(suites):
               for s in suites:
                   for spec in s.get('specs',[]):
@@ -88,7 +91,7 @@ jobs:
                   walk(s.get('suites',[]))
           try:
               walk(json.loads((root/'check/results.json').read_text())['suites'])
-              d['complete']=len(d['tests'])==72 and all(t['status'] in ('expected','unexpected','flaky') for t in d['tests'])
+              d['complete']=len(d['tests'])==90 and all(t['status'] in ('expected','unexpected','flaky') for t in d['tests'])
           except Exception: pass
           (root/'summary/bug-report.json').write_text(json.dumps(d))
           PY
