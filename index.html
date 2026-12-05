@@ -1407,7 +1407,7 @@ function showSaleSuccess(record){
  try{navigator.vibrate?.(35)}catch(e){}
  $('saleSuccessTotal').textContent='Total: '+rupiah(record.total)+' · '+(record.payment_method==='tunai'?'Tunai':'QRIS');
  $('saleSuccessStatus').textContent='Transaksi tersimpan di perangkat. '+(navigator.onLine?'Sedang menunggu sinkronisasi ke server.':'Akan disinkronkan otomatis saat internet tersedia.');
- const dialog=$('saleSuccessDialog');if(!dialog.open)dialog.showModal();
+ const dialog=$('saleSuccessDialog');if(!dialog.open)window.inuManagedOpen24(dialog);
 }
 $("pay").onclick=async()=>{
  if(busy||!cart.size||!$("branch").value||$("pay").disabled)return;
@@ -1666,14 +1666,15 @@ $("salarySuggestBtn").addEventListener("click",async()=>{
  }catch(e){salaryStatus("salaryPayStatus",e.message,true)}
 });
 let salaryPreviewSnapshot=null;
-function invalidateSalaryPreview(){salaryPreviewSnapshot=null;$("salaryPayBtn").disabled=true;$("salaryPreviewResult").hidden=true;}
+let salaryPreviewGeneration24=0,salaryDefaultPeriod24=true;
+function invalidateSalaryPreview(){salaryPreviewGeneration24++;salaryPreviewSnapshot=null;$("salaryPayBtn").disabled=true;$("salaryPreviewResult").hidden=true;}
 function salaryCashierId(){return $("salaryCashier").value;}
 function salaryStatus(id,text,bad=false){$(id).textContent=text;$(id).className=bad?"error mini":"ok mini";}
 async function loadSalaryScreen(){
  if(profile?.role!=="owner")return;
  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
- if(!$("salaryEnd").value)$("salaryEnd").value=today;
- if(!$("salaryStart").value)$("salaryStart").value=today.slice(0,7)+"-01";
+ if(salaryDefaultPeriod24||!$("salaryEnd").value)$("salaryEnd").value=today;
+ if(salaryDefaultPeriod24||!$("salaryStart").value)$("salaryStart").value=today.slice(0,7)+"-01";
  try{
   const old=salaryCashierId();
   const cashiers=await check(await sb.from("profiles").select("id,display_name,active").eq("role","kasir").order("display_name"));
@@ -1748,16 +1749,17 @@ $("salaryPreviewBtn").addEventListener("click",async()=>{
  invalidateSalaryPreview();if(profile?.role!=="owner")return;
  const id=salaryCashierId(),start=$("salaryStart").value,end=$("salaryEnd").value,deduction=Number($("salaryDeduction").value),btn=$("salaryPreviewBtn");
  if(!id||!start||!end||end<start||!Number.isSafeInteger(deduction)||deduction<0){salaryStatus("salaryPayStatus","Pilih Kasir, periode yang benar, dan potongan yang valid.",true);return;}
- btn.disabled=true;
+ const generation=salaryPreviewGeneration24;btn.disabled=true;
  try{
   const result=await check(await sb.rpc("owner_salary_preview",{p_cashier_id:id,p_period_start:start,p_period_end:end,p_deduction:deduction}));
+  if(generation!==salaryPreviewGeneration24||id!==salaryCashierId()||start!==$("salaryStart").value||end!==$("salaryEnd").value||deduction!==Number($("salaryDeduction").value))return;
   const x=Array.isArray(result)?result[0]:result;if(!x)throw Error("Preview kosong.");
   $("salaryPreviewResult").innerHTML=`<b>Preview pembayaran</b><div>Hari belum dibayar: <b>${Number(x.hari_belum_dibayar)}</b></div><div>Gaji kotor: <b>${rupiah(x.gaji_kotor)}</b></div><div>Saldo kasbon: <b>${rupiah(x.saldo_kasbon)}</b></div><div>Potongan: <b>${rupiah(x.potongan_kasbon)}</b></div><div>Gaji bersih: <b>${rupiah(x.gaji_bersih)}</b></div><div>Sisa kasbon: <b>${rupiah(x.sisa_kasbon)}</b></div>`;
   $("salaryPreviewResult").hidden=false;
   salaryPreviewSnapshot={id,start,end,deduction,gross:Number(x.gaji_kotor),net:Number(x.gaji_bersih),days:Number(x.hari_belum_dibayar)};
   $("salaryPayBtn").disabled=salaryPreviewSnapshot.days<1;
   salaryStatus("salaryPayStatus",salaryPreviewSnapshot.days?"Periksa preview sebelum mencatat pembayaran.":"Tidak ada hari kerja yang belum dibayar.",!salaryPreviewSnapshot.days);
- }catch(err){salaryStatus("salaryPayStatus","Gagal preview: "+err.message,true)}finally{btn.disabled=false}
+ }catch(err){if(generation===salaryPreviewGeneration24)salaryStatus("salaryPayStatus","Gagal preview: "+err.message,true)}finally{btn.disabled=false}
 });
 $("salaryForm").addEventListener("submit",async e=>{
  e.preventDefault();if(profile?.role!=="owner"||!salaryPreviewSnapshot)return;
@@ -1908,7 +1910,7 @@ function expenseDetail(note,amount){
  const qty=Number(m[1].replace(',','.'));let price=Number(m[3]);if(!Number.isFinite(price)||Math.round(qty*price)!==amount){const candidate=Number(m[3].replace(/\./g,'').replace(',','.'));if(Math.round(qty*candidate)===amount)price=candidate;else return {qty:'',unit:'',price:'',note:String(note||'')};}
  parts.splice(i,1);return {qty,unit:m[2],price,note:parts.join(' | ')};
 }
-function expenseRecalc(){const q=$('expenseQty').value,p=$('expensePrice').value;if(q!==''&&p!==''&&Number(q)>0&&Number(p)>=0)$('expenseAmount').value=Math.round(Number(q)*Number(p));}
+function expenseRecalc(){const q=$('expenseQty').value,p=$('expensePrice').value;if(q!==''&&p!==''&&Number(q)>0&&Number(p)>=0)$('expenseAmount').value=Math.round(Number(q)*Number(p));else $('expenseAmount').value='';}
 $('expenseQty').addEventListener('input',expenseRecalc);$('expensePrice').addEventListener('input',expenseRecalc);
 $('expenseAmount').addEventListener('input',()=>{const q=Number($('expenseQty').value);if(q>0&&$('expenseAmount').value!=='')$('expensePrice').value=Number($('expenseAmount').value)/q;});
 function expenseDbRow(r, insert=false){return {branch_id:r.branch,expense_at:r.date+'T00:00:00+07:00',category:r.name,description:r.note||'',amount:r.amount,...(insert?{created_by:user.id}:{})};}
@@ -2132,8 +2134,8 @@ async function refreshPush141(){try{const r=await navigator.serviceWorker?.getRe
 $('chatBell141').onclick=()=>{const d=document.querySelector('.inu-chat-settings');d.open=!d.open;if(d.open)refreshPush141();};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-pay]');if(!b||profile?.role!=='owner')return;if(b.dataset.pay){$('advanceOnly141').hidden=b.dataset.pay==='wage';$('wageOnly141').hidden=b.dataset.pay==='advance';showView('salary');}else showView(b.dataset.go);});
 </script><div id="update142" role="status" hidden></div><script>
-const INU_APP_VERSION='11.4.23';
-const INU_VERSION142='11.4.23'; // compatibility with V11.4.2 updater
+const INU_APP_VERSION='11.4.23.1';
+const INU_VERSION142='11.4.23.1'; // compatibility with V11.4.2 updater
 function openPayment142(){if(busy||!cart.size)return;closeFloatingChat();$('payError142').textContent='';updateCash();$('payment142').showModal();document.body.classList.add('pay-open142');}
 $('openPay142').onclick=openPayment142;$('closePay142').onclick=()=>{if(!busy)$('payment142').close()};$('payment142').addEventListener('cancel',e=>{if(busy)e.preventDefault()});$('payment142').addEventListener('close',()=>document.body.classList.remove('pay-open142'));
 const navIcons142={report:['Dashboard','M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'],transaction:['Kasir','M2 3h3l3 13h11l3-9H6M9 21h.01M18 21h.01'],recent:['Penjualan','M5 3h14v18l-3-2-4 2-4-2-3 2zM8 8h8M8 12h8'],expenses:['Catatan Belanja','M5 3h14v18H5zM8 8h8M8 12h8'],products:['Master Produk','M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10'],staff:['Kepegawaian','M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-4'],management:['Pengaturan Owner','M12 3v3M12 18v3M3 12h3M18 12h3M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8'],myattendance:['Absensi Saya','M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2'],more:['Lainnya','M3 6h18M3 12h18M3 18h18']};
@@ -2152,7 +2154,7 @@ const m144Mobile=matchMedia('(max-width:700px)');
 const m144Dialog=document.createElement('dialog');m144Dialog.className='m144-sheet';m144Dialog.setAttribute('aria-labelledby','m144Title');m144Dialog.innerHTML='<div class="m144-head"><h3 id="m144Title"></h3><button type="button" class="secondary" aria-label="Tutup">✕</button></div><div class="m144-content"></div>';document.body.append(m144Dialog);
 let m144Moved=null;
 function closeForm144(){if(!m144Moved)return;const {el,anchor}=m144Moved;m144Moved=null;anchor.after(el);anchor.remove();if(m144Dialog.open)m144Dialog.close();}
-function openForm144(id,title){const el=$(id);if(!el)return;if(!m144Mobile.matches){el.scrollIntoView({block:'center'});return;}closeForm144();const anchor=document.createComment('form144');el.before(anchor);m144Moved={el,anchor};m144Dialog.querySelector('h3').textContent=title;m144Dialog.querySelector('.m144-content').append(el);m144Dialog.showModal();}
+function openForm144(id,title){const el=$(id);if(!el)return;if(!m144Mobile.matches){el.scrollIntoView({block:'center'});return;}closeForm144();const anchor=document.createComment('form144');el.before(anchor);m144Moved={el,anchor};m144Dialog.querySelector('h3').textContent=title;m144Dialog.querySelector('.m144-content').append(el);window.inuManagedOpen24(m144Dialog);}
 m144Dialog.querySelector('button').onclick=()=>{if(m144Moved?.el.querySelector('button:disabled')){ /* disabled preview buttons are not necessarily busy */ }closeForm144()};m144Dialog.addEventListener('cancel',e=>{e.preventDefault();closeForm144()});m144Dialog.addEventListener('close',()=>{if(!m144Dialog.open)closeForm144()});
 function icon144(path){return `<svg class="m144-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`}
 function launch144(id,title){const el=$(id);if(!el)return;el.classList.add('m144-form');const b=document.createElement('button');b.type='button';b.className='m144-launch';b.innerHTML=icon144('M12 5v14M5 12h14')+title;el.before(b);b.onclick=()=>openForm144(id,title);}
@@ -2176,7 +2178,7 @@ if(window.visualViewport){const resize144=()=>document.documentElement.style.set
 </script>
 <script id="mobile145logic">
 const detail145=document.createElement('dialog');detail145.className='m145-detail';detail145.innerHTML='<header><h3></h3><button type="button" class="secondary" aria-label="Tutup">×</button></header><div class="m145-fields"></div><div class="m145-extra"></div><div class="m145-actions"></div>';document.body.append(detail145);detail145.querySelector('header button').onclick=()=>detail145.close();let detailToken145=0;detail145.addEventListener('close',()=>{detailToken145++});
-function showDetail145(title,fields){const token=++detailToken145;detail145.querySelector('h3').textContent=title;const box=detail145.querySelector('.m145-fields');box.replaceChildren();for(const [k,v] of fields){const line=document.createElement('div');for(const t of [k,v]){const span=document.createElement('span');span.textContent=t;line.append(span)}box.append(line)}detail145.querySelector('.m145-extra').replaceChildren();detail145.querySelector('.m145-actions').replaceChildren();if(!detail145.open)detail145.showModal();return token}
+function showDetail145(title,fields){const token=++detailToken145;detail145.querySelector('h3').textContent=title;const box=detail145.querySelector('.m145-fields');box.replaceChildren();for(const [k,v] of fields){const line=document.createElement('div');for(const t of [k,v]){const span=document.createElement('span');span.textContent=t;line.append(span)}box.append(line)}detail145.querySelector('.m145-extra').replaceChildren();detail145.querySelector('.m145-actions').replaceChildren();if(!detail145.open)window.inuManagedOpen24(detail145);return token}
 function action145(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;detail145.querySelector('.m145-actions').append(b);return b}
 function card145(title,sub,amount,status,path,fn){const b=document.createElement('button');b.type='button';b.className='m145-card';b.innerHTML='<span class="m145-icon">'+icon144(path)+'</span><span class="m145-main"><strong></strong><small></small></span><span class="m145-end"><b></b><small></small></span>';const [a,c,d,e]=b.querySelectorAll('strong,small,b');[a,c,d,e].forEach((x,i)=>x.textContent=[title,sub,amount,status][i]||'');b.onclick=fn;return b}
 const paths145={sale:'M5 3h14v18l-3-2-4 2-4-2-3 2zM8 8h8M8 12h8',expense:'M3 7h18l-2 14H5zM8 7V5a4 4 0 0 1 8 0v2',person:'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21v-2a8 8 0 0 1 16 0v2',wallet:'M3 5h18v14H3zM21 10h-7v5h7'};
@@ -2194,7 +2196,7 @@ const btn=(txt,fn)=>{const b=node('button','',txt);b.type='button';b.onclick=fn;
 const sheet=document.createElement('dialog');sheet.className='m145-detail';sheet.innerHTML='<header><h3></h3><button type="button" class="secondary" aria-label="Tutup">×</button></header><div class="m146-sheet-content"></div>';document.body.append(sheet);let moved=[];
 function restore(){for(const [el,anchor,wasHidden] of moved){anchor.after(el);anchor.remove();el.hidden=wasHidden}moved=[];if(sheet.open)sheet.close()}
 sheet.querySelector('button').onclick=restore;sheet.addEventListener('close',()=>{if(!sheet.open)restore()});sheet.addEventListener('cancel',e=>{e.preventDefault();restore()});
-function openSheet(title,els){closeForm144();restore();sheet.querySelector('h3').textContent=title;for(const el of els){if(!el)continue;const a=document.createComment('146');el.before(a);moved.push([el,a,el.hidden]);el.hidden=false;sheet.lastElementChild.append(el)}sheet.showModal()}
+function openSheet(title,els){closeForm144();restore();sheet.querySelector('h3').textContent=title;for(const el of els){if(!el)continue;const a=document.createComment('146');el.before(a);moved.push([el,a,el.hidden]);el.hidden=false;sheet.lastElementChild.append(el)}window.inuManagedOpen24(sheet);if(els.some(el=>el?.id==='wageOnly141')){scheduleSalaryAutoPreview();$('salaryPreviewBtn').click()}}
 mobile.addEventListener('change',()=>{if(sheet.open)restore()});
 function listAdmin(id,kind){const root=$(id),list=node('div','m146-only');root.after(list);const paint=()=>{list.replaceChildren();const table=root.querySelector('table');if(!table){list.append(node('p','m146-empty',root.textContent||'Belum ada data'));return}table.parentElement.classList.add('m146-source');const box=node('div','m146-list');list.append(box);for(const tr of table.tBodies[0].rows){const v=[...tr.cells].map(c=>c.textContent.trim());const select=tr.querySelector('select');const name=kind==='cashier'?v[0]:v[1];const branch=()=>select?.selectedOptions[0]?.textContent||'Belum ada cabang';box.append(card145(name,kind==='cashier'?branch():v[0], '',kind==='cashier'?v[1]:v[2],kind==='cashier'?paths145.person:'M3 9l2-5h14l2 5M4 9v11h16V9M9 20v-7h6v7M3 9h18',()=>{showDetail145(name,kind==='cashier'?[['Status',v[1]],['Cabang',branch()]]:[['Kode',v[0]],['Status',v[2]]]);if(select){const copy=select.cloneNode(true);copy.removeAttribute('data-assign');copy.value=select.value;const label=node('label','','Pindah cabang');label.append(copy);detail145.querySelector('.m145-extra').append(label);const original=tr.querySelector('[data-save-assign]');const save=action145('Simpan cabang',()=>{select.value=copy.value;select.dispatchEvent(new Event('change',{bubbles:true}));if(!original.disabled){detail145.close();original.click()}});save.disabled=copy.value===select.value;copy.onchange=()=>save.disabled=copy.value===select.value}}))}};new MutationObserver(paint).observe(root,{childList:true,subtree:true});root.addEventListener('change',paint);paint()}
 listAdmin('cashierList','cashier');listAdmin('branchList','branch');
@@ -2229,7 +2231,7 @@ $('expenseName').addEventListener('change',()=>{if(expenseEditing||expenseHistor
 for(const id of ['expenseForm','productForm']){const f=$(id);const b=f.previousElementSibling;if(b?.classList.contains('m144-launch'))b.classList.add('smart-launch11');else for(const x of f.parentElement.querySelectorAll('.m144-launch'))if(x.textContent.includes(id==='expenseForm'?'Tambah Belanja':'Tambah Produk'))x.classList.add('smart-launch11');}
 $('expenseDashboard').classList.add('expense-smart11');
 const masterDialog11=document.createElement('dialog');masterDialog11.id='masterEdit11';masterDialog11.innerHTML='<header><b>Edit Produk</b><button type="button" aria-label="Tutup">×</button></header><form><label>Nama produk<input required maxlength="200"></label><label>Harga jual (Rp)<input required type="number" min="0" step="0.01"></label><label>Status<select><option value="true">Aktif</option><option value="false">Nonaktif</option></select></label><p role="status"></p><button type="submit">Simpan Perubahan</button></form>';document.body.append(masterDialog11);let editingMaster11=null;masterDialog11.querySelector('header button').onclick=()=>masterDialog11.close();
-function editMaster11(p){if(profile?.role!=='owner')return;editingMaster11={id:p.id,uid:user.id};const [n,v]=masterDialog11.querySelectorAll('input');n.value=p.name;v.value=p.price;masterDialog11.querySelector('select').value=String(p.active);masterDialog11.querySelector('[role=status]').textContent='';masterDialog11.showModal();}
+function editMaster11(p){if(profile?.role!=='owner')return;editingMaster11={id:p.id,uid:user.id};const [n,v]=masterDialog11.querySelectorAll('input');n.value=p.name;v.value=p.price;masterDialog11.querySelector('select').value=String(p.active);masterDialog11.querySelector('[role=status]').textContent='';window.inuManagedOpen24(masterDialog11);}
 masterDialog11.querySelector('form').onsubmit=async e=>{e.preventDefault();if(profile?.role!=='owner'||editingMaster11?.uid!==user?.id)return;const [n,v]=masterDialog11.querySelectorAll('input'),status=masterDialog11.querySelector('[role=status]'),btn=masterDialog11.querySelector('[type=submit]');if(!n.value.trim())return;btn.disabled=true;try{await check(await sb.from('products').update({name:n.value.trim(),price:Number(v.value),active:masterDialog11.querySelector('select').value==='true'}).eq('id',editingMaster11.id).select('id').single());masterDialog11.close();await load();await loadMaster144();}catch(err){status.textContent=err.message;}finally{btn.disabled=false;}};
 </script><script id="inu-mobile-filter-11412">(()=>{function wrap(el){if(!el)return;const d=document.createElement('details');d.className='inu412-filter';d.open=true;const s=document.createElement('summary');s.textContent='Filter tanggal & cabang';el.before(d);d.append(s,el);const mq=matchMedia('(max-width:700px)');function mode(){d.open=!mq.matches}mode();mq.addEventListener('change',mode)}wrap(document.getElementById('salesFilters114'));wrap(document.querySelector('#expensePanel .m144-filter'));})();</script><script id="inu-experience-11413">(()=>{const conn=document.getElementById('nativeConnection147');let checking=false;async function probe(){if(!conn||checking||!user||document.hidden)return;checking=true;try{if(!navigator.onLine)throw Error('offline');conn.textContent='Menghubungkan';conn.dataset.state='connecting';const result=await sb.from('profiles').select('id').eq('id',user.id).limit(1);if(result.error||!result.data?.length)throw Error('unavailable');conn.textContent='Online';conn.dataset.state='online';conn.classList.remove('offline');conn.title='Supabase dapat diakses'}catch{conn.textContent=navigator.onLine?'Koneksi terganggu':'Offline';conn.dataset.state='offline';conn.classList.add('offline')}finally{checking=false}}window.addEventListener('online',probe);document.addEventListener('visibilitychange',probe);setInterval(probe,30000);new MutationObserver(probe).observe(document.body,{attributes:true,attributeFilter:['class']});const v=window.visualViewport;if(v){const resize=()=>document.documentElement.style.setProperty('--inu-keyboard-height',v.height+'px');v.addEventListener('resize',resize);resize()}let y=null;document.addEventListener('touchstart',e=>{y=e.touches.length===1&&window.scrollY===0&&!e.target.closest('input,select,textarea,button,dialog,#chatPanel')?e.touches[0].clientY:null},{passive:true});document.addEventListener('touchend',e=>{if(y===null)return;const delta=e.changedTouches[0].clientY-y;y=null;if(delta<100||document.querySelector('dialog[open]')||floatingChatOpen||busy||cart.size)return;for(const id of ['salesRefresh','expenseRefresh','attendanceRefresh']){const b=document.getElementById(id);if(b&&b.getClientRects().length&&!b.disabled){b.click();inuToast('Memuat ulang data');break}}},{passive:true});})();</script><script id="inu-final-mobile-414">(()=>{for(const id of ['myAttendanceRows','importPreview','expensePreviewTable']){const root=document.getElementById(id);if(!root)continue;let list=document.createElement('div');list.className='inu414-cards';root.after(list);function paint(){const table=root.matches('table')?root:root.querySelector('table');list.replaceChildren();list.hidden=root.hidden;if(!table||!table.tHead||!table.tBodies.length)return;const heads=[...table.tHead.rows[0].cells].map(x=>x.textContent.trim());for(const row of table.tBodies[0].rows){if(row.hidden||row.querySelector('button,input,select,a,textarea')){table.classList.remove('inu414-table-source');list.replaceChildren();return}const card=document.createElement('article');card.className='inu414-record';const dl=document.createElement('dl');[...row.cells].forEach((cell,i)=>{const div=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=heads[i]||'Detail';dd.textContent=cell.textContent;div.append(dt,dd);dl.append(div)});card.append(dl);list.append(card)}table.classList.toggle('inu414-table-source',list.childElementCount>0)}if(id==='importPreview'){root.append(list);new MutationObserver(paint).observe(root.querySelector('tbody'),{childList:true,subtree:true});new MutationObserver(()=>{list.hidden=root.hidden}).observe(root,{attributes:true,attributeFilter:['hidden']})}else{if(id==='expensePreviewTable')root.parentElement.after(list);new MutationObserver(paint).observe(root,{childList:true,subtree:true})}paint()}})();</script><script id="inu-expense-native-js19">
 (()=>{const f=$('expenseForm'),n=$('expenseName'),u=$('expenseUnit'),p=$('expensePrice'),q=$('expenseQty'),a=$('expenseAmount'),save=$('expenseSave'),cancel=$('expenseCancel');
@@ -2247,9 +2249,14 @@ m144Dialog.addEventListener('close',()=>{names.hidden=units.hidden=true});
 })();
 </script><script id="inu-popup-manager-11423">
 (()=>{const mobile=matchMedia('(max-width:700px)');const original=HTMLDialogElement.prototype.showModal;
-HTMLDialogElement.prototype.showModal=function(){if(this.open)return;for(const d of document.querySelectorAll('dialog[open]')){if(d===this)continue;if(d===m144Dialog)closeForm144();else d.close()}this.classList.add('inu-managed23');return original.call(this)};
+function managedOpen24(dialog){if(dialog.open)return;for(const d of document.querySelectorAll('dialog[open]')){if(d===dialog)continue;if(d===m144Dialog)closeForm144();else d.close()}dialog.classList.add('inu-managed23');return original.call(dialog)}
+window.inuManagedOpen24=managedOpen24;
 function resize(){const v=window.visualViewport;document.documentElement.style.setProperty('--inu-visible23',Math.max(120,Math.floor((v?.height||innerHeight)-8))+'px')}
 window.visualViewport?.addEventListener('resize',resize);window.addEventListener('resize',resize);resize();
 document.addEventListener('focusin',e=>{if(mobile.matches&&e.target.matches('input,select,textarea')&&e.target.closest('dialog[open]'))e.target.scrollIntoView({block:'nearest'})});
 })();
+</script><script id="inu-salary-refresh-24">
+for(const id of ['salaryStart','salaryEnd'])$(id).addEventListener('change',()=>{salaryDefaultPeriod24=false});
+let salaryRefreshTimer24;
+for(const id of ['salaryStart','salaryEnd','salaryDeduction','salaryCashier'])$(id).addEventListener('change',()=>{invalidateSalaryPreview();clearTimeout(salaryRefreshTimer24);salaryRefreshTimer24=setTimeout(()=>{if(profile?.role==='owner'&&$('salaryForm').getClientRects().length&&$('salaryStart').value&&$('salaryEnd').value&&!$('salaryPreviewBtn').disabled)$('salaryPreviewBtn').click()},350)});
 </script></body></html>
