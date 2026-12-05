@@ -18,6 +18,12 @@ self.addEventListener('fetch', event => {
     if (url.pathname.endsWith('/version.json')) { event.respondWith(fetch(event.request,{cache:'no-store'})); return; }
     if (event.request.mode === 'navigate' || url.pathname.endsWith('/index.html')) {
       event.respondWith(fetch(event.request,{cache:'no-store'}).then(async response => {
+        const release = url.searchParams.get('release');
+        if (release !== null) {
+          if (!response.ok || !/^\d+\.\d+\.\d+(?:\.\d+)?$/.test(release)) return new Response('Update belum tersedia',{status:503});
+          const html = await response.clone().text();
+          if (!html.includes("INU_APP_VERSION='"+release+"'")) return new Response('Update belum tersedia',{status:503});
+        }
         if (response.ok) { const copy = response.clone(); try { await (await caches.open(CACHE)).put('./index.html', copy); } catch {} }
         return response;
       }).catch(async () => {if(url.searchParams.has('release'))return new Response('Update belum tersedia',{status:503});return await caches.match('./index.html') || new Response('Offline',{status:503});}));
