@@ -103,9 +103,6 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
-    concurrency:
-      group: inu-bug-report-publish
-      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -117,15 +114,19 @@ jobs:
           set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          parent=()
-          if git ls-remote --exit-code --heads origin bug-reports >/dev/null; then
-            git fetch origin refs/heads/bug-reports
-            old=$(git rev-parse FETCH_HEAD)
-            git show "$old:bug-report.json" > "$RUNNER_TEMP/old.json"
-            if python3 -c 'import json,sys; a,b=[json.load(open(x)) for x in sys.argv[1:]]; sys.exit(0 if (int(a["run_id"]),int(a["run_attempt"])) >= (int(b["run_id"]),int(b["run_attempt"])) else 1)' "$RUNNER_TEMP/old.json" "$RUNNER_TEMP/summary/bug-report.json"; then exit 0; fi
-            parent=(-p "$old")
-          fi
-          blob=$(git hash-object -w "$RUNNER_TEMP/summary/bug-report.json")
-          tree=$(printf '100644 blob %s\tbug-report.json\n' "$blob" | git mktree)
-          commit=$(git commit-tree "$tree" "${parent[@]}" -m 'Publish sanitized bug report')
-          git push origin "$commit:refs/heads/bug-reports"
+          for attempt in 1 2 3 4 5; do
+            parent=()
+            if git ls-remote --exit-code --heads origin bug-reports >/dev/null; then
+              git fetch origin refs/heads/bug-reports
+              old=$(git rev-parse FETCH_HEAD)
+              git show "$old:bug-report.json" > "$RUNNER_TEMP/old.json"
+              if python3 -c 'import json,sys; a,b=[json.load(open(x)) for x in sys.argv[1:]]; sys.exit(0 if (int(a["run_id"]),int(a["run_attempt"])) >= (int(b["run_id"]),int(b["run_attempt"])) else 1)' "$RUNNER_TEMP/old.json" "$RUNNER_TEMP/summary/bug-report.json"; then exit 0; fi
+              parent=(-p "$old")
+            fi
+            blob=$(git hash-object -w "$RUNNER_TEMP/summary/bug-report.json")
+            tree=$(printf '100644 blob %s\tbug-report.json\n' "$blob" | git mktree)
+            commit=$(git commit-tree "$tree" "${parent[@]}" -m 'Publish sanitized bug report')
+            if git push origin "$commit:refs/heads/bug-reports"; then exit 0; fi
+            sleep "$attempt"
+          done
+          exit 1
