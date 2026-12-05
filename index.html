@@ -698,6 +698,34 @@ dialog[open] :is(h2,h3){overflow-wrap:anywhere;min-width:0}
 #ownerPinPanel form{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 #ownerPinPanel form :is(input,select,button){width:100%;min-height:48px}
 }
+</style><style id="inu-owner-114233">
+@media(max-width:700px){
+#reportPanel .inu-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#reportPanel .stat-card strong,#expenseDashboard .expense-kpis strong{font-size:clamp(15px,4.5vw,22px);overflow-wrap:anywhere}
+#reportPanel .view-title{min-width:0;flex-wrap:wrap}
+#reportScope{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#expenseDashboard .view-title{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#expenseDashboard .view-title h3{grid-column:1/-1;margin:0}
+#expenseDashboard .view-title label{min-width:0;margin:0}
+#expenseDashboard .view-title select{width:100%;min-height:44px}
+#expenseDashboard .expense-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#expenseDashboard .expense-kpis>div:last-child{grid-column:1/-1}
+#expenseDashboard .expense-charts{grid-template-columns:minmax(0,1fr)}
+#saleEditor{margin:0!important;border:0!important;padding:0!important}
+#saleEditor>h3{display:none}
+#saleEditor .sale-edit-line{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#saleEditor .edit-name{grid-column:1/-1}
+#saleEditor :is(input,select,textarea,button){min-height:44px;max-width:100%;min-width:0}
+#stockMonitor .stock-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#stockMonitor .stock-cell{padding:8px 4px;overflow-wrap:anywhere}
+#stockMonitor .stock-cell strong{font-size:clamp(18px,6vw,26px)}
+#exportPanel #excelExportForm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#excelExportForm>div{grid-column:1/-1}
+#excelExportForm :is(input,select,button){width:100%;min-width:0;min-height:44px}
+#importPanel .admin-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+#importPanel #importConfirm{width:100%;min-height:48px}
+#staffPanel .inu141-card,#management .inu141-card{min-height:64px}
+}
 </style></head>
 <body><div id="inuSplash" aria-hidden="true"><img src="https://drive.google.com/thumbnail?id=1dVBSCD8Vx692icERGy2i7j_LxCcgjdNN&amp;sz=w400" alt=""><strong>Inu Chicken POS</strong></div><div id="inuToast" role="status" aria-live="polite"><span id="inuToastText"></span><button type="button" aria-label="Tutup notifikasi" onclick="document.getElementById('inuToast').classList.remove('show')">×</button></div>
 <dialog id="moreMenu" aria-labelledby="moreTitle"><h2 id="moreTitle">Menu Owner</h2><div id="moreMenuItems"></div><form method="dialog"><button class="secondary">Tutup</button></form></dialog>
@@ -1307,9 +1335,9 @@ $("sales").addEventListener("click",async e=>{
 let editingSaleId=null;
 function saleEditRecalc(){let total=0;document.querySelectorAll('#saleEditItems .sale-edit-line').forEach(line=>{total+=Number(line.querySelector('.edit-qty').value||0)*Number(line.querySelector('.edit-price').value||0)});$('saleEditTotal').textContent='Total: '+rupiah(total)}
 function saleEditLine(item={}){const line=document.createElement('div');line.className='sale-edit-line flex';line.style.margin='8px 0';line.innerHTML=`<input class="edit-name" placeholder="Nama produk" maxlength="200" required style="flex:2;min-width:120px"><input class="edit-qty" type="number" min="1" max="999" step="1" required style="width:78px" title="Jumlah"><input class="edit-price" type="number" min="0" step="1" required style="width:115px" title="Harga satuan"><button type="button" class="secondary edit-remove">✕</button>`;line.querySelector('.edit-name').value=item.product_name||'';line.querySelector('.edit-qty').value=item.qty||1;line.querySelector('.edit-price').value=item.unit_price??0;line.querySelector('.edit-remove').onclick=()=>{line.remove();saleEditRecalc()};line.addEventListener('input',saleEditRecalc);$('saleEditItems').appendChild(line)}
-async function openSaleEditor(id){if(profile?.role!=='owner')return;const panel=$('saleEditor');panel.hidden=false;$('saleEditStatus').textContent='Memuat...';$('saleEditItems').innerHTML='';editingSaleId=null;try{const sales=await check(await sb.from('sales').select('id,status,payment_method,total').eq('id',id).single());if(sales.status!=='completed')throw Error('Transaksi sudah dibatalkan.');const items=await check(await sb.from('sale_items').select('product_name,qty,unit_price').eq('sale_id',id).order('id'));if(!items.length)throw Error('Detail transaksi kosong.');editingSaleId=id;$('saleEditInfo').textContent='ID: '+id+' · Total sebelumnya: '+rupiah(sales.total);$('saleEditMethod').value=sales.payment_method;items.forEach(saleEditLine);$('saleEditReason').value='';saleEditRecalc();$('saleEditStatus').textContent='';panel.scrollIntoView({behavior:'smooth'})}catch(e){panel.hidden=true;alert('Tidak bisa edit: '+e.message)}}
-$('saleAddItem').onclick=()=>{saleEditLine();saleEditRecalc()};$('saleEditCancel').onclick=()=>{$('saleEditor').hidden=true;editingSaleId=null};
-$('saleEditForm').addEventListener('submit',async e=>{e.preventDefault();if(profile?.role!=='owner'||!editingSaleId)return;const lines=[...document.querySelectorAll('#saleEditItems .sale-edit-line')];const items=lines.map(l=>({product_name:l.querySelector('.edit-name').value.trim(),qty:Number(l.querySelector('.edit-qty').value),unit_price:Number(l.querySelector('.edit-price').value)}));if(!items.length||items.some(x=>!x.product_name||!Number.isInteger(x.qty)||x.qty<1||x.qty>999||!Number.isInteger(x.unit_price)||x.unit_price<0)){alert('Periksa nama, jumlah, dan harga produk.');return}const btn=$('saleEditSave');btn.disabled=true;$('saleEditStatus').textContent='Menyimpan...';try{await check(await sb.rpc('owner_edit_sale',{p_sale_id:editingSaleId,p_items:items,p_payment_method:$('saleEditMethod').value,p_reason:$('saleEditReason').value.trim()}));$('saleEditor').hidden=true;editingSaleId=null;await loadSales();await loadReportPeriod();$('saleEditStatus').textContent='Berhasil disimpan.';message('Transaksi berhasil diedit.')}catch(err){$('saleEditStatus').textContent='Gagal: '+err.message;await logError(err,'edit-sale')}finally{btn.disabled=false}});
+async function openSaleEditor(id){if(profile?.role!=='owner')return;const panel=$('saleEditor');panel.hidden=false;if(matchMedia('(max-width:700px)').matches)openForm144('saleEditor','Edit Transaksi');$('saleEditStatus').textContent='Memuat...';$('saleEditItems').innerHTML='';editingSaleId=null;try{const sales=await check(await sb.from('sales').select('id,status,payment_method,total').eq('id',id).single());if(sales.status!=='completed')throw Error('Transaksi sudah dibatalkan.');const items=await check(await sb.from('sale_items').select('product_name,qty,unit_price').eq('sale_id',id).order('id'));if(!items.length)throw Error('Detail transaksi kosong.');editingSaleId=id;$('saleEditInfo').textContent='ID: '+id+' · Total sebelumnya: '+rupiah(sales.total);$('saleEditMethod').value=sales.payment_method;items.forEach(saleEditLine);$('saleEditReason').value='';saleEditRecalc();$('saleEditStatus').textContent='';panel.scrollIntoView({behavior:'smooth'})}catch(e){panel.hidden=true;alert('Tidak bisa edit: '+e.message)}}
+$('saleAddItem').onclick=()=>{saleEditLine();saleEditRecalc()};$('saleEditCancel').onclick=()=>{$('saleEditor').hidden=true;if(m144Moved?.el===$('saleEditor'))closeForm144();editingSaleId=null};
+$('saleEditForm').addEventListener('submit',async e=>{e.preventDefault();if(profile?.role!=='owner'||!editingSaleId)return;const lines=[...document.querySelectorAll('#saleEditItems .sale-edit-line')];const items=lines.map(l=>({product_name:l.querySelector('.edit-name').value.trim(),qty:Number(l.querySelector('.edit-qty').value),unit_price:Number(l.querySelector('.edit-price').value)}));if(!items.length||items.some(x=>!x.product_name||!Number.isInteger(x.qty)||x.qty<1||x.qty>999||!Number.isInteger(x.unit_price)||x.unit_price<0)){alert('Periksa nama, jumlah, dan harga produk.');return}const btn=$('saleEditSave');btn.disabled=true;$('saleEditStatus').textContent='Menyimpan...';try{await check(await sb.rpc('owner_edit_sale',{p_sale_id:editingSaleId,p_items:items,p_payment_method:$('saleEditMethod').value,p_reason:$('saleEditReason').value.trim()}));$('saleEditor').hidden=true;if(m144Moved?.el===$('saleEditor'))closeForm144();editingSaleId=null;await loadSales();await loadReportPeriod();$('saleEditStatus').textContent='Berhasil disimpan.';message('Transaksi berhasil diedit.')}catch(err){$('saleEditStatus').textContent='Gagal: '+err.message;await logError(err,'edit-sale')}finally{btn.disabled=false}});
 async function voidSale(id){if(profile?.role!=='owner')return;const reason=prompt('Alasan pembatalan transaksi (wajib):');if(reason===null)return;if(!reason.trim()){alert('Alasan wajib diisi.');return}if(!confirm('Batalkan transaksi ini? Riwayat tetap disimpan dan laporan akan diperbarui.'))return;try{await check(await sb.rpc('owner_void_sale',{p_sale_id:id,p_reason:reason.trim()}));await loadSales();await loadReportPeriod();message('Transaksi dibatalkan.')}catch(err){alert('Gagal membatalkan: '+err.message);await logError(err,'void-sale')}}
 $("loginPin").addEventListener("input",()=>{$("loginPinError").hidden=true;$("loginPinError").textContent=""});
 // Tahap 10B: bukti PIN harus dikonfirmasi sebelum Kasir membuka aplikasi.
@@ -2149,8 +2177,8 @@ async function refreshPush141(){try{const r=await navigator.serviceWorker?.getRe
 $('chatBell141').onclick=()=>{const d=document.querySelector('.inu-chat-settings');d.open=!d.open;if(d.open)refreshPush141();};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-pay]');if(!b||profile?.role!=='owner')return;if(b.dataset.pay){$('advanceOnly141').hidden=b.dataset.pay==='wage';$('wageOnly141').hidden=b.dataset.pay==='advance';showView('salary');}else showView(b.dataset.go);});
 </script><div id="update142" role="status" hidden></div><script>
-const INU_APP_VERSION='11.4.23.2';
-const INU_VERSION142='11.4.23.2'; // compatibility with V11.4.2 updater
+const INU_APP_VERSION='11.4.23.3';
+const INU_VERSION142='11.4.23.3'; // compatibility with V11.4.2 updater
 function openPayment142(){if(busy||!cart.size)return;closeFloatingChat();$('payError142').textContent='';updateCash();window.inuManagedOpen24($('payment142'));document.body.classList.add('pay-open142');}
 $('openPay142').onclick=openPayment142;$('closePay142').onclick=()=>{if(!busy)$('payment142').close()};$('payment142').addEventListener('cancel',e=>{if(busy)e.preventDefault()});$('payment142').addEventListener('close',()=>document.body.classList.remove('pay-open142'));
 const navIcons142={report:['Dashboard','M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'],transaction:['Kasir','M2 3h3l3 13h11l3-9H6M9 21h.01M18 21h.01'],recent:['Penjualan','M5 3h14v18l-3-2-4 2-4-2-3 2zM8 8h8M8 12h8'],expenses:['Catatan Belanja','M5 3h14v18H5zM8 8h8M8 12h8'],products:['Master Produk','M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10'],staff:['Kepegawaian','M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-4'],management:['Pengaturan Owner','M12 3v3M12 18v3M3 12h3M18 12h3M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8'],myattendance:['Absensi Saya','M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2'],more:['Lainnya','M3 6h18M3 12h18M3 18h18']};
