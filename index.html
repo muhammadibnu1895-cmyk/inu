@@ -931,8 +931,51 @@ async function offlineSync(){
    }
   }
   if(changed){message('Transaksi offline berhasil disinkronkan.');inuToast('✓ Transaksi berhasil tersinkron ke server.','success');loadSales().catch(()=>{});if(profile?.role==='owner')loadReportPeriod().catch(()=>{})}
- }finally{offlineSyncBusy=false;await offlineRefresh()}
+ }finally{offlineSyncBusy=false;await offlineRefresh();queueMonitorTick().catch(console.warn)}
 }
+// V11.5.6: advisory queue telemetry, never modifies transaction storage.
+let queueMonitorBusy=false,queueMonitorLast=0,queueMonitorUid=null;
+async function queueMonitorTick(force=false){
+ const uid=user?.id,role=profile?.role;
+ if(!uid||!navigator.onLine||queueMonitorBusy)return;
+ if(!force&&queueMonitorUid===uid&&Date.now()-queueMonitorLast<60000)return;
+ queueMonitorBusy=true;queueMonitorUid=uid;queueMonitorLast=Date.now();
+ try{
+  if(role==='kasir'){
+   let device=localStorage.getItem('inu-queue-device-v1');
+   if(!device){device=crypto.randomUUID();localStorage.setItem('inu-queue-device-v1',device);}
+   const own=await offlineOwn();
+   if(user?.id!==uid||profile?.role!==role)return;
+   await check(await sb.rpc('inu_queue_report',{p_device:device,p_pending:own.length,p_blocked:own.filter(x=>x.error&&!x.retryable).length}));
+  }else if(role==='owner'&&currentView==='report'){
+   const host=$('queueMonitorRows');
+   const rows=await check(await sb.rpc('inu_queue_monitor'));
+   if(user?.id!==uid||profile?.role!=='owner')return;
+   host.replaceChildren();
+   for(const r of rows||[]){
+    const fresh=r.last_seen&&Date.now()-Date.parse(r.last_seen)<180000;
+    const line=document.createElement('div');line.style.cssText='padding:8px 0;border-bottom:1px solid currentColor;overflow-wrap:anywhere';
+    line.textContent=(r.branch_name||'Cabang belum ditetapkan')+' · '+(r.cashier_name||'Kasir')+' · '+(r.device_id?r.device_id.slice(0,8):'Belum terdaftar')+' | '+(fresh?'Laporan terbaru':'Status belum diketahui')+' | '+(r.pending==null?'Antrean belum diketahui':r.pending+' tertunda, '+r.blocked+' perlu diperiksa (laporan terakhir)')+(r.last_seen?' · '+new Date(r.last_seen).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB':'');
+    host.append(line);
+   }
+   if(!host.childNodes.length)host.textContent='Belum ada akun kasir.';
+   $('queueMonitorStatus').textContent='Laporan perangkat, bukan jaminan antrean kosong. Perangkat belum terdaftar harus dicek manual.';
+  }
+ }catch(e){if(user?.id===uid&&role==='owner'&&$('queueMonitorStatus')){$('queueMonitorRows').replaceChildren();$('queueMonitorStatus').textContent='Laporan tidak tersedia: '+String(e.message||e);}}
+ finally{queueMonitorBusy=false;}
+}
+function queueMonitorOpen(){
+ if(profile?.role!=='owner')return;
+ if(!$('queueMonitorCard')){
+  const el=document.createElement('section');el.id='queueMonitorCard';el.className='card';el.style.cssText='margin:12px 0;padding:12px;min-width:0';
+  el.innerHTML='<h3>Monitoring Antrean Offline</h3><button type="button" class="secondary" id="queueMonitorRefresh">Perbarui laporan</button><p class="mini" id="queueMonitorStatus">Memuat laporan...</p><div id="queueMonitorRows"></div>';
+  $('reportPanel').insertBefore(el,$('reportDetails'));
+  $('queueMonitorRefresh').onclick=()=>queueMonitorTick(true);
+ }
+ $('queueMonitorRows').replaceChildren();$('queueMonitorStatus').textContent='Memuat laporan...';queueMonitorTick(true);
+}
+setInterval(()=>queueMonitorTick(),15000);
+window.addEventListener('online',()=>queueMonitorTick(true));
 function offlineAutoStart(){
  if(offlineTimer)clearInterval(offlineTimer);
  offlineTimer=setInterval(()=>{if(user&&navigator.onLine)offlineSync().catch(console.warn);else offlineRefresh().catch(console.warn)},15000);
@@ -979,7 +1022,7 @@ function showView(view){
  Object.entries(sections).forEach(([name,id])=>{$(id).hidden=name!==view && !(view==="export" && name==="import")});
  document.querySelectorAll("#topNav [data-view]").forEach(b=>{b.classList.toggle("active",(b.dataset.view===view||(b.dataset.view==="staff"&&["attendance","salary"].includes(view))||(b.dataset.view==="management"&&["pin","export","notifications"].includes(view))));b.setAttribute("aria-current",b.dataset.view===view?"page":"false")});
  $("branchToolbar").hidden=profile.role==="kasir"||!["transaction","recent"].includes(view);
- if(view==="report"){ $('reportPanel').insertBefore($('expenseDashboard'),$('reportDetails')); $('expenseGo').hidden=false; loadReportPeriod(); }
+ if(view==="report"){ queueMonitorOpen(); $('reportPanel').insertBefore($('expenseDashboard'),$('reportDetails')); $('expenseGo').hidden=false; loadReportPeriod(); }
  if(view==="expenses"){ $('expensePanel').insertBefore($('expenseDashboard'),$('expenseFormAnchor144')); $('expenseGo').hidden=true; }
  if(view==="expenses")openExpenses();
  if(view==="products")loadMaster144();
