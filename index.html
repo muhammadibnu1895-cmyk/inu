@@ -752,7 +752,29 @@ body.inu-chat-popup #chatPanel{height:var(--inu-chat-height24,100dvh);max-height
 #chatPanel.room-open .inu-chat-settings{display:none}
 }
 body.dark-mode #cashBox{background:#1e293b!important;color:#f1f5f9}
-</style><style id="inu-popup-polish-114241">@media(max-width:700px){dialog[open]{max-width:100%;box-sizing:border-box}dialog[open] :is(input,textarea,select){scroll-margin-block:16px}#payment142[open] footer{flex-shrink:0;padding-bottom:max(12px,env(safe-area-inset-bottom))}.m144-content,.m146-sheet-content{min-width:0;min-height:0;overscroll-behavior:contain}#chatForm input{scroll-margin-bottom:12px}}</style><style>.salary-history-card242{display:grid;gap:5px;padding:12px;border:1px solid #94a3b866;border-radius:12px;margin:8px 0;overflow-wrap:anywhere}#salaryHistory242 summary{padding:12px 0;cursor:pointer}</style></head>
+</style><style id="inu-popup-polish-114241">@media(max-width:700px){dialog[open]{max-width:100%;box-sizing:border-box}dialog[open] :is(input,textarea,select){scroll-margin-block:16px}#payment142[open] footer{flex-shrink:0;padding-bottom:max(12px,env(safe-area-inset-bottom))}.m144-content,.m146-sheet-content{min-width:0;min-height:0;overscroll-behavior:contain}#chatForm input{scroll-margin-bottom:12px}}</style><style>.salary-history-card242{display:grid;gap:5px;padding:12px;border:1px solid #94a3b866;border-radius:12px;margin:8px 0;overflow-wrap:anywhere}#salaryHistory242 summary{padding:12px 0;cursor:pointer}</style><style id="inu-theme-polish-114243">
+:root{--inu-polish-border:#d5dbe4;--inu-polish-surface:#f8fafc;--inu-polish-text:#19202b;--inu-polish-muted:#475569;--inu-polish-focus:#ae1622}
+body.dark-mode{--inu-polish-border:#64748b;--inu-polish-surface:#263244;--inu-polish-text:#f1f5f9;--inu-polish-muted:#cbd5e1;--inu-polish-focus:#fda4af}
+:is(#app,dialog) :is(button,input,select,textarea,summary):focus-visible{outline:2px solid var(--inu-polish-focus);outline-offset:2px}
+:is(#app,dialog) button:disabled{cursor:not-allowed}
+.salary-history-card242{background:var(--inu-polish-surface);color:var(--inu-polish-text);border-color:var(--inu-polish-border)}
+.salary-history-card242 small{color:var(--inu-polish-muted)}
+body.dark-mode :is(#salaryPreviewResult,#chatReply,#importPreview .hint,#expensePanel .hint,#saleEditor .hint){background:#263244;color:#f1f5f9;border-color:#64748b}
+body.dark-mode :is(#app,dialog) .error{color:#fecaca}
+body.dark-mode :is(#app,dialog) .ok{color:#86efac}
+body.dark-mode :is(#app,dialog) table th{background:#334155;color:#f1f5f9}
+body.dark-mode :is(#app,dialog) table td{border-color:#475569}
+body.dark-mode .expense-options19 button{background:#334155;color:#f1f5f9;border-color:#64748b}
+body.dark-mode .expense-options19 button small{color:#cbd5e1}
+body.dark-mode #payment142 .payment-choice:not(.selected){background:#334155;color:#f1f5f9;border-color:#64748b}
+body.dark-mode #payment142 .payment-choice.selected{background:#492333;color:#fecdd3;border-color:#fb7185}
+@media(max-width:700px){
+:is(#reportPanel,#expensePanel,#recentPanel,#salaryPanel,#staffPanel,#management,#exportPanel,#importPanel) :is(h2,h3){overflow-wrap:anywhere}
+:is(#app,dialog) :is(.m145-card,.inu414-record,.salary-history-card242){min-width:0;overflow-wrap:anywhere}
+#salaryHistory242 summary{min-height:44px}
+#salaryHistoryRefresh242{width:100%;min-height:44px}
+}
+</style></head>
 <body><div id="inuSplash" aria-hidden="true"><img src="https://drive.google.com/thumbnail?id=1dVBSCD8Vx692icERGy2i7j_LxCcgjdNN&amp;sz=w400" alt=""><strong>Inu Chicken POS</strong></div><div id="inuToast" role="status" aria-live="polite"><span id="inuToastText"></span><button type="button" aria-label="Tutup notifikasi" onclick="document.getElementById('inuToast').classList.remove('show')">×</button></div>
 <dialog id="moreMenu" aria-labelledby="moreTitle"><h2 id="moreTitle">Menu Owner</h2><div id="moreMenuItems"></div><form method="dialog"><button class="secondary">Tutup</button></form></dialog>
 <dialog id="chartDetail"><h2>Rincian Penjualan</h2><p id="chartDetailText"></p><form method="dialog"><button>Tutup</button></form></dialog>
@@ -2206,8 +2228,8 @@ async function refreshPush141(){try{const r=await navigator.serviceWorker?.getRe
 $('chatBell141').onclick=()=>{const d=document.querySelector('.inu-chat-settings');d.open=!d.open;if(d.open)refreshPush141();};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-pay]');if(!b||profile?.role!=='owner')return;if(b.dataset.pay){$('advanceOnly141').hidden=b.dataset.pay==='wage';$('wageOnly141').hidden=b.dataset.pay==='advance';showView('salary');}else showView(b.dataset.go);});
 </script><div id="update142" role="status" hidden></div><script>
-const INU_APP_VERSION='11.4.24.2';
-const INU_VERSION142='11.4.24.2'; // compatibility with V11.4.2 updater
+const INU_APP_VERSION='11.4.24.3';
+const INU_VERSION142='11.4.24.3'; // compatibility with V11.4.2 updater
 function openPayment142(){if(busy||!cart.size)return;closeFloatingChat();$('payError142').textContent='';updateCash();window.inuManagedOpen24($('payment142'));document.body.classList.add('pay-open142');}
 $('openPay142').onclick=openPayment142;$('closePay142').onclick=()=>{if(!busy)$('payment142').close()};$('payment142').addEventListener('cancel',e=>{if(busy)e.preventDefault()});$('payment142').addEventListener('close',()=>document.body.classList.remove('pay-open142'));
 const navIcons142={report:['Dashboard','M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'],transaction:['Kasir','M2 3h3l3 13h11l3-9H6M9 21h.01M18 21h.01'],recent:['Penjualan','M5 3h14v18l-3-2-4 2-4-2-3 2zM8 8h8M8 12h8'],expenses:['Catatan Belanja','M5 3h14v18H5zM8 8h8M8 12h8'],products:['Master Produk','M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10'],staff:['Kepegawaian','M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-4'],management:['Pengaturan Owner','M12 3v3M12 18v3M3 12h3M18 12h3M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8'],myattendance:['Absensi Saya','M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2'],more:['Lainnya','M3 6h18M3 12h18M3 18h18']};
