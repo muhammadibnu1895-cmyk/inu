@@ -898,6 +898,16 @@ async function offlineStore(mode,handler){
   });
  }
 }
+async function offlineVerifyPaymentServer(record){
+ if(!navigator.onLine||!record?.id||!user||profile?.role!=='kasir'||record.cashier_id!==user.id||record.branch_id!==profile.branch_id)return false;
+ try{
+  // PostgreSQL timestamptz JSON uses UTC offset and trims fractional zeros.
+  const soldAt=new Date(record.sold_at).toISOString().replace(/(\.\d*?[1-9])0+Z$/,'$1Z').replace(/\.000Z$/,'Z').replace(/Z$/,'+00:00');
+  const payload={items:record.items,payment_method:record.payment_method,branch_id:record.branch_id,sold_at:soldAt,cash_received:record.cash_received};
+  const {data,error}=await sb.rpc('inu_payment_recovery_status',{p_request_id:record.id,p_payload:payload});
+  return !error&&data?.verified===true&&data?.status==='confirmed'&&!!data?.sale_id;
+ }catch(e){return false;}
+}
 async function offlineInspectPaymentDraft(){
  const key=cartRecoveryKey();if(!key)return;
  const db=await offlineDb();
@@ -913,11 +923,12 @@ async function offlineInspectPaymentDraft(){
   if(marker?.paymentPending){
    const queued=(await offlineAll()).find(x=>x.id===marker.paymentPending&&x.cashier_id===user?.id&&x.branch_id===profile?.branch_id);
    if(cartRecoveryKey()!==key)return;
-   if(queued&&JSON.parse(localStorage.getItem(key)||'null')?.paymentPending===marker.paymentPending)localStorage.removeItem(key);
+   const confirmed=queued||(marker.record?.id===marker.paymentPending&&await offlineVerifyPaymentServer(marker.record));
+   if(confirmed&&cartRecoveryKey()===key&&JSON.parse(localStorage.getItem(key)||'null')?.paymentPending===marker.paymentPending)localStorage.removeItem(key);
   }
  }
  if(draft?.paymentPending){
-  localStorage.setItem(key,JSON.stringify({paymentPending:draft.paymentPending,savedAt:Date.now()}));
+  localStorage.setItem(key,JSON.stringify({paymentPending:draft.paymentPending,savedAt:Date.now(),record:draft.record}));
   message('Draft pembayaran ditemukan di IndexedDB. Hubungi Owner untuk verifikasi Request ID '+draft.paymentPending,true);
  }
 }
@@ -1728,6 +1739,7 @@ function showSaleSuccess(record){
 }
 $("pay").onclick=async()=>{
  if(busy||!cart.size||!$("branch").value||$("pay").disabled)return;
+ if(profile?.role==='kasir'&&!inuCartRecoveryReady){message('Pemeriksaan recovery belum selesai. Hubungi Owner.',true);return;}
  if(hasUncertainPayment(cartRecoveryKey())){message('Pembayaran sebelumnya belum terkonfirmasi. Hubungi Owner sebelum pembayaran baru.',true);return;}
  busy=true;renderCart();
  if(!pendingId)pendingId=crypto.randomUUID();
@@ -1739,7 +1751,7 @@ $("pay").onclick=async()=>{
    total:cartTotal(),items:[...cart].map(([product_id,qty])=>({product_id,qty,unit_price:Number(products.find(p=>p.id===product_id).price)})),
    retryable:true,error:null};
   const draftKey=cartRecoveryKey();
-  if(draftKey)localStorage.setItem(draftKey,JSON.stringify({items:[...cart],savedAt:Date.now(),paymentPending:record.id}));
+  if(draftKey)localStorage.setItem(draftKey,JSON.stringify({items:[...cart],savedAt:Date.now(),paymentPending:record.id,record}));
   await offlineStagePaymentDraft(record,draftKey);
   const committed=await offlineCommitPayment(record,draftKey);
   if(draftKey)localStorage.removeItem(draftKey);
