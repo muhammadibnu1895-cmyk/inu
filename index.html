@@ -1339,7 +1339,7 @@ function renderProductCharts(values,quantities){
  const labels=["NASI + AYAM","DADA / PAHA ATAS","SAYAP / PAHA BAWAH","NASI","SAUS / SAMBAL"];
  const chart=(id,data)=>{
   const max=Math.max(1,...data);
-  $(id).innerHTML=data.map((v,i)=>`<div class="product-chart-column"><div class="product-chart-bar" tabindex="0" role="img" aria-label="${labels[i]}: QTY ${displayQty[i]}, nilai ${rupiah(displayValues[i])}" style="height:${v>0?Math.max(1.1,v/max*100):0}%"><span class="product-chart-tooltip"><b>${labels[i]}</b><br>QTY: ${new Intl.NumberFormat("id-ID").format(displayQty[i])}<br>Total: ${rupiah(displayValues[i])}</span></div></div>`).join("");
+  $(id).innerHTML=data.map((v,i)=>`<div class="product-chart-column"><div class="product-chart-bar" tabindex="0" role="img" aria-label="${escapeHTML(labels[i])}: QTY ${displayQty[i]}, nilai ${rupiah(displayValues[i])}" style="height:${v>0?Math.max(1.1,v/max*100):0}%"><span class="product-chart-tooltip"><b>${escapeHTML(labels[i])}</b><br>QTY: ${new Intl.NumberFormat("id-ID").format(displayQty[i])}<br>Total: ${rupiah(displayValues[i])}</span></div></div>`).join("");
  };
  $("reportCombinedQty").textContent=new Intl.NumberFormat("id-ID").format(quantities[0]+quantities[1]+quantities[2]+quantities[3]);
  chart("productValuePlot",displayValues);chart("productQtyPlot",displayQty);
