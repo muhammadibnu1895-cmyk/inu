@@ -898,6 +898,16 @@ async function offlineStore(mode,handler){
   });
  }
 }
+async function offlineStagePaymentDraft(record,draftKey){
+ if(!draftKey)return;
+ const db=await offlineDb();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('cart_drafts','readwrite');
+  tx.oncomplete=()=>resolve();
+  tx.onabort=()=>reject(tx.error||Error('Draft pembayaran gagal disimpan'));
+  tx.objectStore('cart_drafts').put({id:draftKey,paymentPending:record.id,record});
+ });
+}
 async function offlineCommitPayment(record,draftKey){
  const db=await offlineDb();
  return new Promise((resolve,reject)=>{
@@ -1707,6 +1717,7 @@ $("pay").onclick=async()=>{
    retryable:true,error:null};
   const draftKey=cartRecoveryKey();
   if(draftKey)localStorage.setItem(draftKey,JSON.stringify({items:[...cart],savedAt:Date.now(),paymentPending:record.id}));
+  await offlineStagePaymentDraft(record,draftKey);
   const committed=await offlineCommitPayment(record,draftKey);
   if(draftKey)localStorage.removeItem(draftKey);
   cart.clear();resetRequest();$('cashReceived').value='';
