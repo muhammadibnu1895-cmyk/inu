@@ -938,8 +938,17 @@ async function offlineStagePaymentDraft(record,draftKey){
  return new Promise((resolve,reject)=>{
   const tx=db.transaction('cart_drafts','readwrite');
   tx.oncomplete=()=>resolve();
-  tx.onabort=()=>reject(tx.error||Error('Draft pembayaran gagal disimpan'));
-  tx.objectStore('cart_drafts').put({id:draftKey,paymentPending:record.id,record});
+  let failure;
+  tx.onabort=()=>reject(failure||tx.error||Error('Draft pembayaran gagal disimpan'));
+  const drafts=tx.objectStore('cart_drafts');
+  const req=drafts.get(draftKey);
+  req.onsuccess=()=>{
+   const existing=req.result;
+   if(existing&&(existing.paymentPending!==record.id||JSON.stringify(existing.record)!==JSON.stringify(record))){
+    failure=Error('Draft pembayaran lain belum selesai. Hubungi Owner.');tx.abort();return;
+   }
+   drafts.put({id:draftKey,paymentPending:record.id,record});
+  };
  });
 }
 async function offlineCommitPayment(record,draftKey){
@@ -959,7 +968,17 @@ async function offlineCommitPayment(record,draftKey){
      if(fields.some(k=>JSON.stringify(existing[k])!==JSON.stringify(record[k])))throw Error('Request ID memiliki data pembayaran berbeda');
      committed=existing;
     }else store.add(record);
-    if(draftKey)tx.objectStore('cart_drafts').delete(draftKey);
+    if(draftKey){
+     const drafts=tx.objectStore('cart_drafts');
+     const check=drafts.get(draftKey);
+     check.onsuccess=()=>{
+      const draft=check.result;
+      if(draft&&(draft.paymentPending!==record.id||JSON.stringify(draft.record)!==JSON.stringify(record))){
+       failure=Error('Draft pembayaran berbeda. Commit dibatalkan.');tx.abort();return;
+      }
+      if(draft)drafts.delete(draftKey);
+     };
+    }
    }catch(e){failure=e;tx.abort()}
   };
  });
@@ -1751,10 +1770,10 @@ $("pay").onclick=async()=>{
    total:cartTotal(),items:[...cart].map(([product_id,qty])=>({product_id,qty,unit_price:Number(products.find(p=>p.id===product_id).price)})),
    retryable:true,error:null};
   const draftKey=cartRecoveryKey();
-  if(draftKey)localStorage.setItem(draftKey,JSON.stringify({items:[...cart],savedAt:Date.now(),paymentPending:record.id,record}));
   await offlineStagePaymentDraft(record,draftKey);
+  if(draftKey)localStorage.setItem(draftKey,JSON.stringify({items:[...cart],savedAt:Date.now(),paymentPending:record.id,record}));
   const committed=await offlineCommitPayment(record,draftKey);
-  if(draftKey)localStorage.removeItem(draftKey);
+  if(draftKey&&JSON.parse(localStorage.getItem(draftKey)||'null')?.paymentPending===record.id)localStorage.removeItem(draftKey);
   cart.clear();resetRequest();$('cashReceived').value='';
   $("payment142").close(); showSaleSuccess(committed);
   message('Transaksi aman di perangkat. '+(navigator.onLine?'Mengirim ke server...':'Menunggu internet untuk sinkronisasi.'));
