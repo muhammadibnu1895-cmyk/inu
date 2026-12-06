@@ -1012,7 +1012,15 @@ async function offlineReviewStep(item,args){
   return false;
  }
  if(!r){
-  const status=await check(await sb.rpc('inu_offline_review_submit',args));
+  let status;
+  try{status=await check(await sb.rpc('inu_offline_review_submit',args))}
+  catch(e){
+   if(String(e?.message||e)!=='Harga sesuai; gunakan sinkronisasi penjualan normal')throw e;
+   if(user?.id!==uid)throw Error('Sesi berubah');
+   const sale=await check(await sb.rpc('create_sale_offline',args));
+   if(!sale)throw Error('Konfirmasi transaksi tidak tersedia');
+   return true;
+  }
   if(!['pending','approved','rejected'].includes(status))throw Error('Status pengajuan tidak valid');
  }
  await offlinePut({...item,reviewPending:true,error:'Menunggu pemeriksaan Owner',retryable:false});
