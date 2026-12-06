@@ -1087,6 +1087,7 @@ function restoreDayCart(){
  try{
   const raw=localStorage.getItem(key);if(!raw)return;
   const draft=JSON.parse(raw);
+  if(draft.paymentPending){message('Draft memiliki pembayaran belum terkonfirmasi. Periksa antrean dan riwayat transaksi bersama Owner sebelum membuat pesanan ulang.',true);return;}
   if(!Array.isArray(draft.items)||!draft.items.length)return;
   if(!draft.items.every(x=>Array.isArray(x)&&x.length===2&&Number.isInteger(x[1])&&x[1]>0&&x[1]<=999&&products.some(p=>p.id===x[0]&&p.active))) {message('Draft lama memiliki produk tidak tersedia. Hubungi Owner.',true);return;}
   if(!confirm('Pulihkan keranjang hari sebelumnya? Harga mengikuti harga produk terbaru.'))return;
@@ -1680,8 +1681,9 @@ $("pay").onclick=async()=>{
   const existing=(await offlineAll()).find(x=>x.id===record.id);
   if(existing&&JSON.stringify(existing.items)!==JSON.stringify(record.items))throw Error('ID transaksi sudah digunakan; muat ulang aplikasi sebelum mencoba lagi.');
   const draftKey=cartRecoveryKey();
-  if(draftKey)localStorage.removeItem(draftKey);
+  if(draftKey)localStorage.setItem(draftKey,JSON.stringify({items:[...cart],savedAt:Date.now(),paymentPending:record.id}));
   if(!existing)await offlinePut(record);
+  if(draftKey)localStorage.removeItem(draftKey);
   cart.clear();resetRequest();$('cashReceived').value='';
   $("payment142").close(); showSaleSuccess(record);
   message('Transaksi aman di perangkat. '+(navigator.onLine?'Mengirim ke server...':'Menunggu internet untuk sinkronisasi.'));
