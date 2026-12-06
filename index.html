@@ -1078,8 +1078,12 @@ $('offlineDetails').onclick=()=>{$('offlineQueueList').hidden=!$('offlineQueueLi
 
 let inuCartRecoveryReady=false;
 function cartRecoveryKey(){return user?.id&&profile?.role==='kasir'&&profile.branch_id?'inu-cart-recovery:'+user.id+':'+profile.branch_id:null}
+function hasUncertainPayment(key){
+ if(!key)return false;
+ try{return !!JSON.parse(localStorage.getItem(key)||'null')?.paymentPending}catch(e){return true}
+}
 function saveDayCart(){
- const key=cartRecoveryKey();if(!key||!cart.size||busy||pendingId)return;
+ const key=cartRecoveryKey();if(!key||!cart.size||busy||pendingId||hasUncertainPayment(key))return;
  localStorage.setItem(key,JSON.stringify({items:[...cart],savedAt:Date.now()}));
 }
 function restoreDayCart(){
@@ -1440,7 +1444,7 @@ function renderCart(){
  if(!busy&&!pendingId&&cartRecoveryKey()){
   try{
    if(cart.size)saveDayCart();
-   else if(inuCartRecoveryReady)localStorage.removeItem(cartRecoveryKey());
+   else if(inuCartRecoveryReady&&!hasUncertainPayment(cartRecoveryKey()))localStorage.removeItem(cartRecoveryKey());
   }catch(e){console.warn('Draft keranjang gagal disimpan',e)}
  }
  let sum=0;let rows="";
@@ -1669,6 +1673,7 @@ function showSaleSuccess(record){
 }
 $("pay").onclick=async()=>{
  if(busy||!cart.size||!$("branch").value||$("pay").disabled)return;
+ if(hasUncertainPayment(cartRecoveryKey())){message('Pembayaran sebelumnya belum terkonfirmasi. Hubungi Owner sebelum pembayaran baru.',true);return;}
  busy=true;renderCart();
  if(!pendingId)pendingId=crypto.randomUUID();
  const args={p_items:[...cart].map(([product_id,qty])=>({product_id,qty})),p_payment_method:$("method").value,p_request_id:pendingId,p_branch_id:$("branch").value};
