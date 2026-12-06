@@ -880,8 +880,8 @@ function offlineDb(){
  if(!('indexedDB' in window))return Promise.reject(Error('Browser tidak mendukung penyimpanan IndexedDB.'));
  if(!offlineDbPromise){
   const pending=new Promise((resolve,reject)=>{
-   const r=indexedDB.open(OFFLINE_DB,1);
-   r.onupgradeneeded=()=>{const db=r.result;if(!db.objectStoreNames.contains(OFFLINE_STORE))db.createObjectStore(OFFLINE_STORE,{keyPath:'id'})};
+   const r=indexedDB.open(OFFLINE_DB,2);
+   r.onupgradeneeded=()=>{const db=r.result;if(!db.objectStoreNames.contains(OFFLINE_STORE))db.createObjectStore(OFFLINE_STORE,{keyPath:'id'});if(!db.objectStoreNames.contains('cart_drafts'))db.createObjectStore('cart_drafts',{keyPath:'id'})};
    r.onsuccess=()=>{const db=r.result;if(offlineDbPromise!==pending){db.close();return}const invalidate=()=>{if(offlineDbPromise===pending)offlineDbPromise=null;};db.onclose=invalidate;db.onversionchange=()=>{invalidate();db.close()};resolve(db)};
    r.onblocked=()=>reject(Error('Penyimpanan lokal sedang digunakan tab lain. Tutup tab POS lain lalu coba lagi.'));
    r.onerror=()=>reject(r.error||Error('IndexedDB gagal dibuka'));
