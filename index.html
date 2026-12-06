@@ -908,6 +908,14 @@ async function offlineInspectPaymentDraft(){
   tx.onabort=()=>reject(tx.error||Error('Draft tidak dapat diperiksa'));
  });
  if(cartRecoveryKey()!==key)return;
+ if(!draft){
+  const marker=JSON.parse(localStorage.getItem(key)||'null');
+  if(marker?.paymentPending){
+   const queued=(await offlineAll()).find(x=>x.id===marker.paymentPending&&x.cashier_id===user?.id&&x.branch_id===profile?.branch_id);
+   if(cartRecoveryKey()!==key)return;
+   if(queued&&JSON.parse(localStorage.getItem(key)||'null')?.paymentPending===marker.paymentPending)localStorage.removeItem(key);
+  }
+ }
  if(draft?.paymentPending){
   localStorage.setItem(key,JSON.stringify({paymentPending:draft.paymentPending,savedAt:Date.now()}));
   message('Draft pembayaran ditemukan di IndexedDB. Hubungi Owner untuk verifikasi Request ID '+draft.paymentPending,true);
