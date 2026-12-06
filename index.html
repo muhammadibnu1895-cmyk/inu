@@ -898,6 +898,21 @@ async function offlineStore(mode,handler){
   });
  }
 }
+async function offlineInspectPaymentDraft(){
+ const key=cartRecoveryKey();if(!key)return;
+ const db=await offlineDb();
+ const draft=await new Promise((resolve,reject)=>{
+  const tx=db.transaction('cart_drafts','readonly');
+  const req=tx.objectStore('cart_drafts').get(key);
+  tx.oncomplete=()=>resolve(req.result);
+  tx.onabort=()=>reject(tx.error||Error('Draft tidak dapat diperiksa'));
+ });
+ if(cartRecoveryKey()!==key)return;
+ if(draft?.paymentPending){
+  localStorage.setItem(key,JSON.stringify({paymentPending:draft.paymentPending,savedAt:Date.now()}));
+  message('Draft pembayaran ditemukan di IndexedDB. Hubungi Owner untuk verifikasi Request ID '+draft.paymentPending,true);
+ }
+}
 async function offlineStagePaymentDraft(record,draftKey){
  if(!draftKey)return;
  const db=await offlineDb();
@@ -1420,7 +1435,7 @@ async function start(){
   $("management").hidden=true;
   $("attendancePanel").hidden=true;$("attendanceActions").hidden=true;
   $("transactionArea").hidden=true;
-  await load();chatStart();showView(profile.role==="owner"?"report":"transaction");inuPushRoute();pushAuto142();showPushPrompt10();offlineAutoStart();if(profile.role==="kasir"){await inuEnforceCashierDay();if(profile?.role==="kasir"){restoreDayCart();inuCartRecoveryReady=true;await refreshCashierAttendanceStatus();}}
+  await load();chatStart();showView(profile.role==="owner"?"report":"transaction");inuPushRoute();pushAuto142();showPushPrompt10();offlineAutoStart();if(profile.role==="kasir"){await inuEnforceCashierDay();if(profile?.role==="kasir"){try{await offlineInspectPaymentDraft();restoreDayCart();inuCartRecoveryReady=true}catch(e){message('Pemeriksaan draft pembayaran gagal. Hubungi Owner.',true);return;}await refreshCashierAttendanceStatus();}}
  }catch(e){showLogin();$("login").insertAdjacentHTML("beforeend",'<p class="error" id="authError"></p>');$("authError").textContent=e.message}
 }
 async function load(){
