@@ -47,3 +47,33 @@ REVOKE ALL ON FUNCTION inu_private.capture_daily_accrual() FROM PUBLIC, anon, au
 -- Acceptance: repeated check-in preserves original rate; payment does not remove
 -- accrual; cancelled attendance excluded by summary; missing history flagged.
 -- Existing payroll preview/payment must use the same frozen rates before activation.
+
+-- Owner-only daily salary reporting, independent of payment date.
+-- Historical unpaid attendance without a frozen rate is explicitly unresolved.
+CREATE OR REPLACE FUNCTION public.inu_owner_daily_salary(p_from date DEFAULT NULL,p_to date DEFAULT NULL)
+RETURNS TABLE(branch_id uuid, salary_total bigint, unresolved_days bigint)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' AS $$
+BEGIN
+ IF NOT public.is_owner() THEN RAISE EXCEPTION 'Hanya Owner aktif'; END IF;
+ RETURN QUERY
+ WITH days AS (
+ SELECT DISTINCT ON (a.cashier_id,a.work_date) a.cashier_id,a.work_date,a.branch_id
+ FROM public.cashier_attendance a
+ WHERE a.checked_in_at IS NOT NULL AND a.deleted_at IS NULL
+ AND (p_from IS NULL OR a.work_date >= p_from)
+ AND (p_to IS NULL OR a.work_date < p_to)
+ ORDER BY a.cashier_id,a.work_date,a.checked_in_at,a.id
+ ), rates AS (
+ SELECT d.branch_id,COALESCE(p.daily_rate,f.daily_rate) AS rate
+ FROM days d
+ LEFT JOIN inu_private.cashier_daily_accrual f ON f.cashier_id=d.cashier_id AND f.work_date=d.work_date
+ LEFT JOIN public.cashier_salary_paid_days pd ON pd.cashier_id=d.cashier_id AND pd.work_date=d.work_date
+ LEFT JOIN public.cashier_salary_payments p ON p.id=pd.payment_id
+ )
+ SELECT r.branch_id,COALESCE(sum(r.rate),0)::bigint,count(*) FILTER (WHERE r.rate IS NULL)
+ FROM rates r GROUP BY r.branch_id;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.inu_owner_daily_salary(date,date) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.inu_owner_daily_salary(date,date) TO authenticated;
+-- Do not activate until payroll uses frozen rates and salary expense classification is reconciled.
