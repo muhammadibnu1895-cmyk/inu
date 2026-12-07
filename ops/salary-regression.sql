@@ -51,3 +51,6 @@ BEGIN
  RAISE EXCEPTION 'Repeated check-in changed accrual'; END IF;
 END $$;
 ROLLBACK;
+
+-- Production read-only verification 2026-12-07: {"duplicate_accrual":0,"duplicate_paid":0,"flagged_expenses":0}
+-- Isolated mutation regression remains pending.
