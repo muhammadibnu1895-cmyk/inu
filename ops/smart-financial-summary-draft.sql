@@ -338,3 +338,7 @@ BEGIN
 END;
 $function$
 ;
+
+-- Activation step: install only together with frozen-rate payroll functions.
+DROP TRIGGER IF EXISTS inu_capture_daily_accrual ON public.cashier_attendance;
+CREATE TRIGGER inu_capture_daily_accrual AFTER INSERT OR UPDATE OF checked_in_at ON public.cashier_attendance FOR EACH ROW EXECUTE FUNCTION inu_private.capture_daily_accrual();
