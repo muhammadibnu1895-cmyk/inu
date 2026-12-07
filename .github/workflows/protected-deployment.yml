@@ -1,0 +1,60 @@
+name: INU POS Protected Deployment
+on:
+  workflow_dispatch:
+    inputs:
+      build_run:
+        description: Successful Protected Build run ID
+        required: true
+        type: string
+      confirm:
+        description: Type DEPLOY to authorize production cutover
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main' && inputs.confirm == 'DEPLOY'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify exact commit passed all gates
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN: ${{ inputs.build_run }}
+        run: |
+          [[ "$BUILD_RUN" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN" | jq -e --arg sha "$GITHUB_SHA" '.head_sha == $sha and .head_branch == "main" and .name == "INU POS Protected Build" and .conclusion == "success"'
+          for workflow in bug-check.yml credential-audit.yml; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?head_sha=$GITHUB_SHA&status=success" | jq -e --arg sha "$GITHUB_SHA" '.workflow_runs | any(.head_sha == $sha and .conclusion == "success")'
+          done
+      - uses: actions/download-artifact@v4
+        with:
+          name: inu-pos-obfuscated-preview
+          run-id: ${{ inputs.build_run }}
+          github-token: ${{ github.token }}
+          path: site
+      - name: Verify deployment allowlist
+        run: |
+          diff <(printf '%s\n' .nojekyll CNAME bug-monitor.html icon-192.png icon-512.png index.html manifest.webmanifest service-worker.js version.json | sort) <(find site -type f -printf '%P\n' | sort)
+          test -z "$(find site -type l -print)"
+          test "$(cat site/CNAME)" = "inu.ragajaya.my.id"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: prepare
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy protected artifact
+        id: deployment
+        uses: actions/deploy-pages@v4
