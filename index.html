@@ -781,7 +781,7 @@ body.dark-mode #payment142 .payment-choice.selected{background:#492333;color:#fe
 .inu-queue-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .inu-queue-heading h3{margin:0;font-size:16px}
 #queueMonitorRefresh,#reviewOwnerRefresh{min-height:44px;width:auto}
-#queueMonitorRows,#reviewOwnerRows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px}
+#queueMonitorSummary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}#queueMonitorSummary strong{font-size:22px}#queueMonitorRows,#reviewOwnerRows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px}
 .inu-queue-device{display:grid;gap:7px;min-width:0;padding:12px;border:1px solid rgba(128,128,128,.35);border-radius:12px;overflow-wrap:anywhere}
 .inu-queue-device[data-state]{border-inline-start-width:4px}
 .inu-queue-device[data-state="clear"]{border-inline-start-color:#15803d}
@@ -1121,24 +1121,28 @@ async function queueMonitorTick(force=false){
    const rows=await check(await sb.rpc('inu_queue_monitor'));
    if(user?.id!==uid||profile?.role!=='owner')return;
    host.replaceChildren();
+   const summary=$('queueMonitorSummary'); summary.replaceChildren();
+   const counts={registered:0,unknown:0,pending:0,blocked:0};
    for(const r of rows||[]){
-    const fresh=r.last_seen&&Date.now()-Date.parse(r.last_seen)<180000;
+    const age=Date.now()-Date.parse(r.last_seen); const fresh=!!r.device_id&&Number.isFinite(age)&&age>=0&&age<180000;
     const line=document.createElement('div');line.className='inu-queue-device';
     const state=!fresh||r.pending==null?'unknown':r.blocked>0?'blocked':r.pending>0?'pending':'clear';
-    const labels={unknown:'Status belum diketahui',blocked:'Perlu diperiksa',pending:'Menunggu sinkronisasi',clear:'Antrean kosong'};
+    const labels={unknown:!r.device_id?'Belum terdaftar':!fresh?'Heartbeat kedaluwarsa':'Status belum diketahui',blocked:'Perlu diperiksa',pending:'Menunggu sinkronisasi',clear:'Antrean kosong'};
     const colors={unknown:'#64748b',blocked:'#dc2626',pending:'#b45309',clear:'#15803d'};
     const name=document.createElement('strong');name.textContent=(r.branch_name||'Cabang belum ditetapkan')+' · '+(r.cashier_name||'Kasir');
     const detail=document.createElement('div');detail.className='mini';detail.textContent=(r.device_id?r.device_id.slice(0,8):'Belum terdaftar')+(r.last_seen?' · '+new Date(r.last_seen).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB':'');
     const status=document.createElement('div');status.dataset.queueState=state;
     const dot=document.createElement('span');dot.style.cssText='display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:'+colors[state];dot.setAttribute('aria-hidden','true');
     status.append(dot,labels[state]+' · '+(r.pending==null?'Antrean belum diketahui':r.pending+' tertunda, '+r.blocked+' perlu diperiksa'+(!fresh?' (laporan terakhir)':'')));
+    if(r.device_id)counts.registered++; if(state==='unknown')counts.unknown++; else {counts.pending+=Number(r.pending)||0;counts.blocked+=Number(r.blocked)||0;}
     line.dataset.state=state; line.append(name,status,detail);
     host.append(line);
    }
+   for(const [label,value] of [['Perangkat terdaftar',counts.registered],['Status tidak diketahui',counts.unknown],['Tertunda (laporan aktif)',counts.pending],['Bermasalah (laporan aktif)',counts.blocked]]){const tile=document.createElement('div');tile.className='inu-queue-device';const caption=document.createElement('span');caption.className='mini';caption.textContent=label;const number=document.createElement('strong');number.textContent=String(value);tile.append(caption,number);summary.append(tile);}
    if(!host.childNodes.length)host.textContent='Belum ada akun kasir.';
    $('queueMonitorStatus').textContent='Status diperbarui sekitar 60 detik saat perangkat terhubung. Status abu-abu berarti perlu pengecekan.';
   }
- }catch(e){if(user?.id===uid&&role==='owner'&&$('queueMonitorStatus')){$('queueMonitorRows').replaceChildren();$('queueMonitorStatus').textContent='Laporan tidak tersedia: '+String(e.message||e);}}
+ }catch(e){if(user?.id===uid&&role==='owner'&&$('queueMonitorStatus')){$('queueMonitorRows').replaceChildren();$('queueMonitorSummary').replaceChildren();$('queueMonitorStatus').textContent='Laporan tidak tersedia: '+String(e.message||e);}}
  finally{queueMonitorBusy=false;}
 }
 let reviewLoadToken=0;
@@ -1185,11 +1189,11 @@ function queueMonitorOpen(){
  if(profile?.role!=='owner')return;
  if(!$('queueMonitorCard')){
   const el=document.createElement('section');el.id='queueMonitorCard';el.className='card';el.style.cssText='margin:12px 0;padding:12px;min-width:0';
-  el.innerHTML='<div class="inu-queue-heading"><h3>Monitoring Offline</h3><button type="button" class="secondary" id="queueMonitorRefresh">Perbarui</button></div><p class="mini" id="queueMonitorStatus">Memuat laporan...</p><div id="queueMonitorRows"></div>';
+  el.innerHTML='<div class="inu-queue-heading"><h3>Monitoring Offline</h3><button type="button" class="secondary" id="queueMonitorRefresh">Perbarui</button></div><p class="mini" id="queueMonitorStatus">Memuat laporan...</p><div id="queueMonitorSummary" aria-live="polite"></div><div id="queueMonitorRows"></div>';
   $('reportPanel').insertBefore(el,$('reportDetails'));
   $('queueMonitorRefresh').onclick=()=>queueMonitorTick(true);
  }
- $('queueMonitorRows').replaceChildren();$('queueMonitorStatus').textContent='Memuat laporan...';queueMonitorTick(true);reviewOwnerOpen();
+ $('queueMonitorRows').replaceChildren();$('queueMonitorSummary').replaceChildren();$('queueMonitorStatus').textContent='Memuat laporan...';queueMonitorTick(true);reviewOwnerOpen();
 }
 setInterval(()=>queueMonitorTick(),15000);
 window.addEventListener('online',()=>queueMonitorTick(true));
