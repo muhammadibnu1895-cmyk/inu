@@ -1,6 +1,16 @@
 # Inu Chicken POS — V11.5.7 Backup & Recovery
 
-Status: procedure prepared; backup availability and restore drill not yet verified.
+Status: RC5 production integrity preflight passed on 2026-12-07; backup availability and restore drill not yet verified.
+
+## RC5 acceptance gates
+- [x] Production read-only integrity queries executed: no orphan items, duplicate request IDs, pending reviews, unprotected public tables or completed-sale subtotal mismatches detected.
+- [x] Branch financial reconciliation executed; void sales excluded.
+- [ ] Confirm automatic backup schedule, retention and last successful snapshot in Supabase Dashboard.
+- [ ] Verify independent encrypted backup and checksum.
+- [ ] Restore into a separate approved recovery environment and compare same-recovery-point aggregates using `ops/backup-integrity.sql`.
+- [ ] Record recovery duration and owner acceptance privately.
+
+Preflight is not a backup. Do not publish financial totals, branch identifiers or backup artifacts in this repository. A successful application CI run does not verify recovery.
 
 ## Backup
 - Owner checks production Supabase Dashboard > Database > Backups for available snapshots, retention and PITR entitlement. Record timestamp and status privately.
