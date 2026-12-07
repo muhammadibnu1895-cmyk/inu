@@ -1,5 +1,5 @@
 /* Inu Chicken POS V10 PWA + Web Push */
-const CACHE = 'inu-pos-v11.4.2';
+const CACHE = 'inu-pos-v11.5.6.8';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 const CDN_HOSTS = new Set(['cdn.jsdelivr.net']);
 self.addEventListener('install', event => {
