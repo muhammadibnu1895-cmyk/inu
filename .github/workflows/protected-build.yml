@@ -20,6 +20,8 @@ jobs:
           mkdir -p protected-dist
           npx --no-install html-minifier-terser --collapse-whitespace --conservative-collapse --minify-css true --minify-js '{"mangle":false,"compress":false}' -o protected-dist/index.html index.html
           cp CNAME manifest.webmanifest icon-192.png icon-512.png service-worker.js version.json protected-dist/
+          cp bug-monitor.html protected-dist/
+          touch protected-dist/.nojekyll
           test -s protected-dist/index.html
           test "$(wc -c < protected-dist/index.html)" -lt "$(wc -c < index.html)"
           node ops/preserve-release-marker.cjs protected-dist/index.html protected-dist/version.json
@@ -32,6 +34,7 @@ jobs:
         with:
           name: inu-pos-protected-preview
           path: protected-dist/
+          include-hidden-files: true
           retention-days: 7
           if-no-files-found: error
       - name: Build obfuscated preview
@@ -48,5 +51,6 @@ jobs:
         with:
           name: inu-pos-obfuscated-preview
           path: obfuscated-dist/
+          include-hidden-files: true
           retention-days: 7
           if-no-files-found: error
