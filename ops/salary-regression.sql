@@ -20,3 +20,34 @@ BEGIN
  IF preview.hari_belum_dibayar<>0 THEN RAISE EXCEPTION 'Paid day still payable'; END IF;
 END $$;
 ROLLBACK;
+
+-- Separate read-only production integrity checks (no payment mutations).
+SELECT count(*) AS duplicate_accrual_keys FROM (
+ SELECT cashier_id,work_date FROM inu_private.cashier_daily_accrual
+ GROUP BY cashier_id,work_date HAVING count(*)>1
+) d;
+SELECT count(*) AS duplicate_paid_days FROM (
+ SELECT cashier_id,work_date FROM public.cashier_salary_paid_days
+ GROUP BY cashier_id,work_date HAVING count(*)>1
+) d;
+SELECT count(*) AS flagged_expenses FROM public.expenses
+WHERE concat_ws(' ',category,description) ~* '(gaji|upah|salary|kasbon|wulan|bambang)';
+-- Keyword screening is not a definitive payroll expense classification.
+-- Isolated trigger regression: repeat the same check-in update and assert
+-- that the frozen daily rate and number of accrual records remain unchanged.
+BEGIN;
+DO $$
+DECLARE c uuid; d date; original_rate bigint; actual_rate bigint; n bigint;
+BEGIN
+ SELECT cashier_id,work_date,daily_rate INTO c,d,original_rate
+ FROM inu_private.cashier_daily_accrual
+ WHERE work_date=(now() AT TIME ZONE 'Asia/Jakarta')::date LIMIT 1;
+ IF c IS NULL THEN RAISE EXCEPTION 'Current-day fixture missing'; END IF;
+ UPDATE public.cashier_attendance SET checked_in_at=checked_in_at
+ WHERE cashier_id=c AND work_date=d AND deleted_at IS NULL;
+ SELECT count(*),min(daily_rate) INTO n,actual_rate
+ FROM inu_private.cashier_daily_accrual WHERE cashier_id=c AND work_date=d;
+ IF n<>1 OR actual_rate IS DISTINCT FROM original_rate THEN
+ RAISE EXCEPTION 'Repeated check-in changed accrual'; END IF;
+END $$;
+ROLLBACK;
