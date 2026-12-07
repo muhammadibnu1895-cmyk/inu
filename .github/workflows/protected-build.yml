@@ -22,7 +22,8 @@ jobs:
           cp CNAME manifest.webmanifest icon-192.png icon-512.png service-worker.js version.json protected-dist/
           test -s protected-dist/index.html
           test "$(wc -c < protected-dist/index.html)" -lt "$(wc -c < index.html)"
-          grep -q INU_APP_VERSION protected-dist/index.html
+          node ops/preserve-release-marker.cjs protected-dist/index.html protected-dist/version.json
+          node -e "const fs=require('fs'),v=JSON.parse(fs.readFileSync('protected-dist/version.json')).version;if(!fs.readFileSync('protected-dist/index.html','utf8').includes('INU_APP_VERSION='+String.fromCharCode(39)+v+String.fromCharCode(39)))process.exit(1)"
           node --check protected-dist/service-worker.js
           node -e "JSON.parse(require('fs').readFileSync('protected-dist/version.json'));JSON.parse(require('fs').readFileSync('protected-dist/manifest.webmanifest'))"
           du -ah protected-dist
@@ -38,7 +39,8 @@ jobs:
           cp -a protected-dist obfuscated-dist
           node ops/obfuscate-preview.cjs protected-dist/index.html obfuscated-dist/index.html
           test -s obfuscated-dist/index.html
-          grep -q INU_APP_VERSION obfuscated-dist/index.html
+          node ops/preserve-release-marker.cjs obfuscated-dist/index.html obfuscated-dist/version.json
+          node -e "const fs=require('fs'),v=JSON.parse(fs.readFileSync('obfuscated-dist/version.json')).version;if(!fs.readFileSync('obfuscated-dist/index.html','utf8').includes('INU_APP_VERSION='+String.fromCharCode(39)+v+String.fromCharCode(39)))process.exit(1)"
           du -ah obfuscated-dist
       - uses: actions/upload-artifact@v4
         with:
