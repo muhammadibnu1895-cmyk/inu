@@ -8,7 +8,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:
@@ -126,6 +126,11 @@ jobs:
           npm install --no-save --ignore-scripts --no-audit --no-fund html-minifier-terser@7.2.0
           npx --no-install html-minifier-terser --collapse-whitespace --conservative-collapse --minify-css true --minify-js '{"mangle":false,"compress":false}' -o index.min.html index.html
           mv index.min.html index.html
+          npx playwright test
+          cp -a playwright-report "$RUNNER_TEMP/minified-report"
+          npm install --no-save --ignore-scripts --no-audit --no-fund javascript-obfuscator@4.1.1
+          node ops/obfuscate-preview.cjs index.html index.obfuscated.html
+          mv index.obfuscated.html index.html
           npx playwright test
       - uses: actions/upload-artifact@v4
         if: always()
