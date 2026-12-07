@@ -91,3 +91,250 @@ AND r.updated_at <= a.checked_in_at AND r.daily_rate > 0
 ON CONFLICT (cashier_id,work_date) DO NOTHING;
 -- This remains a staged script; payroll compatibility and explicit expense
 -- classification must be verified before enabling the dashboard net calculation.
+
+CREATE OR REPLACE FUNCTION public.owner_pay_cashier_salary(p_cashier_id uuid, p_period_start date, p_period_end date, p_cash_advance_deduction bigint DEFAULT 0)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_rate bigint;
+  v_days integer;
+  v_gross bigint;
+  v_balance bigint;
+  v_payment uuid;
+  v_dates date[];
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.profiles p
+    WHERE p.id = auth.uid()
+      AND p.role = 'owner'
+      AND p.active = true
+  ) THEN
+    RAISE EXCEPTION 'Hanya Owner aktif';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.profiles p
+    WHERE p.id = p_cashier_id
+      AND p.role = 'kasir'
+  ) THEN
+    RAISE EXCEPTION 'Kasir tidak ditemukan';
+  END IF;
+
+  IF p_period_start IS NULL OR p_period_end IS NULL
+     OR p_period_end < p_period_start THEN
+    RAISE EXCEPTION 'Periode tidak valid';
+  END IF;
+
+  IF p_cash_advance_deduction IS NULL
+     OR p_cash_advance_deduction < 0 THEN
+    RAISE EXCEPTION 'Potongan tidak valid';
+  END IF;
+
+  PERFORM pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtext(p_cashier_id::text)
+  );
+
+  SELECT pg_catalog.array_agg(
+    DISTINCT a.work_date ORDER BY a.work_date
+  )
+  INTO v_dates
+  FROM public.cashier_attendance a
+  WHERE a.cashier_id = p_cashier_id
+    AND a.work_date BETWEEN p_period_start AND p_period_end
+    AND a.checked_in_at IS NOT NULL
+    AND a.deleted_at IS NULL
+    AND NOT EXISTS (
+      SELECT 1 FROM public.cashier_salary_paid_days d
+      WHERE d.cashier_id = a.cashier_id
+        AND d.work_date = a.work_date
+    );
+
+  v_days := COALESCE(
+    pg_catalog.array_length(v_dates, 1), 0
+  );
+
+  IF v_days = 0 THEN
+    RAISE EXCEPTION 'Tidak ada hari yang belum dibayar';
+  END IF;
+
+  SELECT r.daily_rate INTO v_rate
+  FROM public.cashier_daily_rates r
+  WHERE r.cashier_id = p_cashier_id;
+
+  v_rate := COALESCE(v_rate, 33000);
+  -- Preserve legacy payroll fallback only for days without a frozen rate.
+  SELECT COALESCE(min(x.rate),v_rate) INTO v_rate
+  FROM (
+    SELECT DISTINCT COALESCE(f.daily_rate,v_rate) AS rate
+    FROM public.cashier_attendance a
+    LEFT JOIN inu_private.cashier_daily_accrual f ON f.cashier_id=a.cashier_id AND f.work_date=a.work_date
+    WHERE a.cashier_id=p_cashier_id AND a.work_date BETWEEN p_period_start AND p_period_end
+      AND a.checked_in_at IS NOT NULL AND a.deleted_at IS NULL
+      AND NOT EXISTS (SELECT 1 FROM public.cashier_salary_paid_days pd WHERE pd.cashier_id=a.cashier_id AND pd.work_date=a.work_date)
+  ) x
+  HAVING count(*) <= 1;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Tarif berbeda: pisahkan periode pembayaran gaji'; END IF;
+
+  v_gross := v_rate * v_days;
+
+  SELECT COALESCE(sum(a.amount), 0)::bigint
+  INTO v_balance
+  FROM public.cashier_cash_advances a
+  WHERE a.cashier_id = p_cashier_id
+    AND a.deleted_at IS NULL;
+
+  v_balance := v_balance - (
+    SELECT COALESCE(sum(s.cash_advance_deduction), 0)::bigint
+    FROM public.cashier_salary_payments s
+    WHERE s.cashier_id = p_cashier_id
+  );
+
+  IF p_cash_advance_deduction > v_balance
+     OR p_cash_advance_deduction > v_gross THEN
+    RAISE EXCEPTION 'Potongan melebihi saldo kasbon atau gaji';
+  END IF;
+
+  INSERT INTO public.cashier_salary_payments (
+    cashier_id, period_start, period_end,
+    daily_rate, days_worked, gross_salary,
+    cash_advance_deduction, net_salary,
+    paid_by, paid_at
+  )
+  VALUES (
+    p_cashier_id, p_period_start, p_period_end,
+    v_rate, v_days, v_gross,
+    p_cash_advance_deduction,
+    v_gross - p_cash_advance_deduction,
+    auth.uid(), now()
+  )
+  RETURNING id INTO v_payment;
+
+  INSERT INTO public.cashier_salary_paid_days (
+    payment_id, cashier_id, work_date
+  )
+  SELECT
+    v_payment,
+    p_cashier_id,
+    pg_catalog.unnest(v_dates);
+
+  INSERT INTO public.audit_logs (
+    actor_id, action, entity, entity_id, new_data
+  )
+  VALUES (
+    auth.uid(),
+    'PAY_CASHIER_SALARY',
+    'cashier_salary_payments',
+    v_payment::text,
+    pg_catalog.jsonb_build_object(
+      'cashier_id', p_cashier_id,
+      'days', v_days,
+      'rate', v_rate,
+      'gross', v_gross,
+      'deduction', p_cash_advance_deduction
+    )
+  );
+
+  RETURN v_payment;
+END;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.owner_salary_preview(p_cashier_id uuid, p_period_start date, p_period_end date, p_deduction bigint DEFAULT 0)
+ RETURNS TABLE(hari_belum_dibayar integer, gaji_kotor bigint, saldo_kasbon bigint, potongan_kasbon bigint, gaji_bersih bigint, sisa_kasbon bigint)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_days integer;
+  v_gross bigint;
+  v_balance bigint;
+  v_rate bigint;
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.profiles p
+    WHERE p.id = auth.uid()
+      AND p.role = 'owner'
+      AND p.active = true
+  ) THEN
+    RAISE EXCEPTION 'Hanya Owner aktif';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.profiles p
+    WHERE p.id = p_cashier_id AND p.role = 'kasir'
+  ) THEN
+    RAISE EXCEPTION 'Kasir tidak ditemukan';
+  END IF;
+
+  IF p_period_start IS NULL OR p_period_end IS NULL
+     OR p_period_end < p_period_start THEN
+    RAISE EXCEPTION 'Periode tidak valid';
+  END IF;
+
+  IF p_deduction IS NULL OR p_deduction < 0 THEN
+    RAISE EXCEPTION 'Potongan tidak valid';
+  END IF;
+
+  SELECT count(DISTINCT a.work_date)::integer
+  INTO v_days
+  FROM public.cashier_attendance a
+  WHERE a.cashier_id = p_cashier_id
+    AND a.work_date BETWEEN p_period_start AND p_period_end
+    AND a.checked_in_at IS NOT NULL
+    AND a.deleted_at IS NULL
+    AND NOT EXISTS (
+      SELECT 1 FROM public.cashier_salary_paid_days d
+      WHERE d.cashier_id = a.cashier_id
+        AND d.work_date = a.work_date
+    );
+
+  SELECT r.daily_rate INTO v_rate
+  FROM public.cashier_daily_rates r
+  WHERE r.cashier_id = p_cashier_id;
+
+  v_rate := COALESCE(v_rate, 33000);
+  -- Preserve legacy payroll fallback only for days without a frozen rate.
+  SELECT COALESCE(min(x.rate),v_rate) INTO v_rate
+  FROM (
+    SELECT DISTINCT COALESCE(f.daily_rate,v_rate) AS rate
+    FROM public.cashier_attendance a
+    LEFT JOIN inu_private.cashier_daily_accrual f ON f.cashier_id=a.cashier_id AND f.work_date=a.work_date
+    WHERE a.cashier_id=p_cashier_id AND a.work_date BETWEEN p_period_start AND p_period_end
+      AND a.checked_in_at IS NOT NULL AND a.deleted_at IS NULL
+      AND NOT EXISTS (SELECT 1 FROM public.cashier_salary_paid_days pd WHERE pd.cashier_id=a.cashier_id AND pd.work_date=a.work_date)
+  ) x
+  HAVING count(*) <= 1;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Tarif berbeda: pisahkan periode pembayaran gaji'; END IF;
+
+  v_gross := v_days::bigint * v_rate;
+
+  SELECT COALESCE(sum(a.amount), 0)::bigint
+  INTO v_balance
+  FROM public.cashier_cash_advances a
+  WHERE a.cashier_id = p_cashier_id
+    AND a.deleted_at IS NULL;
+
+  v_balance := v_balance - (
+    SELECT COALESCE(sum(s.cash_advance_deduction), 0)::bigint
+    FROM public.cashier_salary_payments s
+    WHERE s.cashier_id = p_cashier_id
+  );
+
+  IF p_deduction > v_balance OR p_deduction > v_gross THEN
+    RAISE EXCEPTION 'Potongan melebihi saldo kasbon atau gaji';
+  END IF;
+
+  RETURN QUERY SELECT
+    v_days,
+    v_gross,
+    v_balance,
+    p_deduction,
+    v_gross - p_deduction,
+    v_balance - p_deduction;
+END;
+$function$
+;
