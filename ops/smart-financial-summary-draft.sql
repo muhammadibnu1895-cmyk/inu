@@ -15,3 +15,35 @@ REVOKE ALL ON inu_private.cashier_daily_accrual FROM PUBLIC, anon, authenticated
 -- Review attendance trigger, payment rate consistency, cancellation/reinstatement,
 -- and explicit expense classification before activation. No automatic historical backfill.
 -- Owner summary must fail closed for missing rates or unresolved duplicate expenses.
+
+-- Stage 2: capture only new check-ins from activation onward.
+-- Do not attach this trigger before isolated regression and payroll consistency tests.
+CREATE OR REPLACE FUNCTION inu_private.capture_daily_accrual()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE v_rate bigint;
+BEGIN
+ IF NEW.checked_in_at IS NULL OR NEW.deleted_at IS NOT NULL
+ OR NEW.work_date <> (now() AT TIME ZONE 'Asia/Jakarta')::date THEN
+   RETURN NEW;
+ END IF;
+ IF TG_OP = 'UPDATE' THEN
+   IF OLD.checked_in_at IS NOT NULL THEN RETURN NEW; END IF;
+ END IF;
+ SELECT daily_rate INTO v_rate FROM public.cashier_daily_rates
+ WHERE cashier_id = NEW.cashier_id;
+ -- Match existing payroll default.
+ INSERT INTO inu_private.cashier_daily_accrual
+ (cashier_id, work_date, branch_id, daily_rate)
+ VALUES (NEW.cashier_id, NEW.work_date, NEW.branch_id, COALESCE(v_rate,33000))
+ ON CONFLICT (cashier_id, work_date) DO NOTHING;
+ RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION inu_private.capture_daily_accrual() FROM PUBLIC, anon, authenticated;
+-- Activation intentionally disabled:
+-- CREATE TRIGGER inu_capture_daily_accrual AFTER INSERT OR UPDATE OF checked_in_at
+-- ON public.cashier_attendance FOR EACH ROW EXECUTE FUNCTION inu_private.capture_daily_accrual();
+-- Preflight production 2026-12-07: zero duplicate valid attendance days.
+-- Acceptance: repeated check-in preserves original rate; payment does not remove
+-- accrual; cancelled attendance excluded by summary; missing history flagged.
+-- Existing payroll preview/payment must use the same frozen rates before activation.
