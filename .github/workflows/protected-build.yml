@@ -26,6 +26,7 @@ jobs:
           node -e "const fs=require('fs'),v=JSON.parse(fs.readFileSync('protected-dist/version.json')).version;if(!fs.readFileSync('protected-dist/index.html','utf8').includes('INU_APP_VERSION='+String.fromCharCode(39)+v+String.fromCharCode(39)))process.exit(1)"
           node --check protected-dist/service-worker.js
           node -e "JSON.parse(require('fs').readFileSync('protected-dist/version.json'));JSON.parse(require('fs').readFileSync('protected-dist/manifest.webmanifest'))"
+          node ops/protected-release-regression.cjs protected-dist
           du -ah protected-dist
       - uses: actions/upload-artifact@v4
         with:
@@ -41,6 +42,7 @@ jobs:
           test -s obfuscated-dist/index.html
           node ops/preserve-release-marker.cjs obfuscated-dist/index.html obfuscated-dist/version.json
           node -e "const fs=require('fs'),v=JSON.parse(fs.readFileSync('obfuscated-dist/version.json')).version;if(!fs.readFileSync('obfuscated-dist/index.html','utf8').includes('INU_APP_VERSION='+String.fromCharCode(39)+v+String.fromCharCode(39)))process.exit(1)"
+          node ops/protected-release-regression.cjs obfuscated-dist
           du -ah obfuscated-dist
       - uses: actions/upload-artifact@v4
         with:
