@@ -776,6 +776,22 @@ body.dark-mode #payment142 .payment-choice.selected{background:#492333;color:#fe
 #salaryHistory242 summary{min-height:44px}
 #salaryHistoryRefresh242{width:100%;min-height:44px}
 }
+</style><style>
+#queueMonitorCard,#reviewOwnerCard{max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+.inu-queue-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.inu-queue-heading h3{margin:0;font-size:16px}
+#queueMonitorRefresh,#reviewOwnerRefresh{min-height:44px;width:auto}
+#queueMonitorRows,#reviewOwnerRows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px}
+.inu-queue-device{display:grid;gap:7px;min-width:0;padding:12px;border:1px solid rgba(128,128,128,.35);border-radius:12px;overflow-wrap:anywhere}
+.inu-queue-device[data-state]{border-inline-start-width:4px}
+.inu-queue-device[data-state="clear"]{border-inline-start-color:#15803d}
+.inu-queue-device[data-state="pending"]{border-inline-start-color:#b45309}
+.inu-queue-device[data-state="blocked"]{border-inline-start-color:#dc2626}
+.inu-queue-device[data-state="unknown"]{border-inline-start-color:#64748b}
+.inu-queue-device [data-queue-state]{font-size:13px;line-height:1.5}
+.inu-queue-device .mini{font-size:12px;line-height:1.5}
+.inu-queue-device button{min-height:44px;flex:1}
+@media(max-width:600px){#queueMonitorRows,#reviewOwnerRows{grid-template-columns:minmax(0,1fr)}#queueMonitorCard,#reviewOwnerCard{padding:12px!important}#queueMonitorStatus{font-size:12px;line-height:1.5}}
 </style></head>
 <body><div id="inuSplash" aria-hidden="true"><img src="https://drive.google.com/thumbnail?id=1dVBSCD8Vx692icERGy2i7j_LxCcgjdNN&amp;sz=w400" alt=""><strong>Inu Chicken POS</strong></div><div id="inuToast" role="status" aria-live="polite"><span id="inuToastText"></span><button type="button" aria-label="Tutup notifikasi" onclick="document.getElementById('inuToast').classList.remove('show')">×</button></div>
 <dialog id="moreMenu" aria-labelledby="moreTitle"><h2 id="moreTitle">Menu Owner</h2><div id="moreMenuItems"></div><form method="dialog"><button class="secondary">Tutup</button></form></dialog>
@@ -1107,7 +1123,7 @@ async function queueMonitorTick(force=false){
    host.replaceChildren();
    for(const r of rows||[]){
     const fresh=r.last_seen&&Date.now()-Date.parse(r.last_seen)<180000;
-    const line=document.createElement('div');line.style.cssText='padding:8px 0;border-bottom:1px solid currentColor;overflow-wrap:anywhere';
+    const line=document.createElement('div');line.className='inu-queue-device';
     const state=!fresh||r.pending==null?'unknown':r.blocked>0?'blocked':r.pending>0?'pending':'clear';
     const labels={unknown:'Status belum diketahui',blocked:'Perlu diperiksa',pending:'Menunggu sinkronisasi',clear:'Antrean kosong'};
     const colors={unknown:'#64748b',blocked:'#dc2626',pending:'#b45309',clear:'#15803d'};
@@ -1116,7 +1132,7 @@ async function queueMonitorTick(force=false){
     const status=document.createElement('div');status.dataset.queueState=state;
     const dot=document.createElement('span');dot.style.cssText='display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:'+colors[state];dot.setAttribute('aria-hidden','true');
     status.append(dot,labels[state]+' · '+(r.pending==null?'Antrean belum diketahui':r.pending+' tertunda, '+r.blocked+' perlu diperiksa'+(!fresh?' (laporan terakhir)':'')));
-    line.append(name,detail,status);
+    line.dataset.state=state; line.append(name,status,detail);
     host.append(line);
    }
    if(!host.childNodes.length)host.textContent='Belum ada akun kasir.';
@@ -1136,7 +1152,7 @@ async function reviewOwnerLoad(){
   host.replaceChildren();
   if(!rows?.length){host.textContent='Belum ada pengajuan rekonsiliasi.';return}
   for(const r of rows){
-   const card=document.createElement('div');card.style.cssText='padding:12px 0;border-bottom:1px solid currentColor;overflow-wrap:anywhere;min-width:0';
+   const card=document.createElement('div');card.className='inu-queue-device';
    const add=(t,tag='div')=>{const el=document.createElement(tag);el.textContent=t;card.append(el);return el};
    add((r.branch_name||'Cabang')+' · '+(r.cashier_name||'Kasir'),'strong');
    add(new Date(r.sold_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB · '+rupiah(r.total));
@@ -1169,7 +1185,7 @@ function queueMonitorOpen(){
  if(profile?.role!=='owner')return;
  if(!$('queueMonitorCard')){
   const el=document.createElement('section');el.id='queueMonitorCard';el.className='card';el.style.cssText='margin:12px 0;padding:12px;min-width:0';
-  el.innerHTML='<h3>Monitoring Antrean Offline</h3><button type="button" class="secondary" id="queueMonitorRefresh">Perbarui laporan</button><p class="mini" id="queueMonitorStatus">Memuat laporan...</p><div id="queueMonitorRows"></div>';
+  el.innerHTML='<div class="inu-queue-heading"><h3>Monitoring Offline</h3><button type="button" class="secondary" id="queueMonitorRefresh">Perbarui</button></div><p class="mini" id="queueMonitorStatus">Memuat laporan...</p><div id="queueMonitorRows"></div>';
   $('reportPanel').insertBefore(el,$('reportDetails'));
   $('queueMonitorRefresh').onclick=()=>queueMonitorTick(true);
  }
