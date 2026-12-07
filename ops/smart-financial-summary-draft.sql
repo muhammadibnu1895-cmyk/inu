@@ -77,3 +77,17 @@ $$;
 REVOKE ALL ON FUNCTION public.inu_owner_daily_salary(date,date) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.inu_owner_daily_salary(date,date) TO authenticated;
 -- Do not activate until payroll uses frozen rates and salary expense classification is reconciled.
+
+-- Reconciliation preflight, verified 2026-12-07: no expense category or
+-- description matched salary/advance keywords. This is not proof of classification.
+-- Seed only attendance with a recorded rate predating check-in; never overwrite.
+INSERT INTO inu_private.cashier_daily_accrual(cashier_id,work_date,branch_id,daily_rate)
+SELECT a.cashier_id,a.work_date,a.branch_id,r.daily_rate
+FROM public.cashier_attendance a
+JOIN public.cashier_daily_rates r ON r.cashier_id=a.cashier_id
+WHERE a.deleted_at IS NULL AND a.checked_in_at IS NOT NULL
+AND a.work_date=(now() AT TIME ZONE 'Asia/Jakarta')::date
+AND r.updated_at <= a.checked_in_at AND r.daily_rate > 0
+ON CONFLICT (cashier_id,work_date) DO NOTHING;
+-- This remains a staged script; payroll compatibility and explicit expense
+-- classification must be verified before enabling the dashboard net calculation.
