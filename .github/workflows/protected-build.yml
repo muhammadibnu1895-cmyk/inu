@@ -13,6 +13,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Validate source PWA release consistency
+        run: |
+          node -e "const fs=require('fs'),v=JSON.parse(fs.readFileSync('version.json')).version,q=String.fromCharCode(39);if(!/^\\d+\\.\\d+\\.\\d+(?:\\.\\d+)?$/.test(v)||!fs.readFileSync('index.html','utf8').includes('INU_APP_VERSION='+q+v+q)||!fs.readFileSync('service-worker.js','utf8').includes('CACHE = '+q+'inu-pos-v'+v+q))throw Error('PWA release mismatch');console.log('Source PWA release verified:',v)"
       - name: Install pinned minifier
         run: npm install --no-save --ignore-scripts --no-audit --no-fund html-minifier-terser@7.2.0
       - name: Build allowlisted artifact
