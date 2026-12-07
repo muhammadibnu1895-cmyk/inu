@@ -32,3 +32,17 @@ jobs:
           path: protected-dist/
           retention-days: 7
           if-no-files-found: error
+      - name: Build obfuscated preview
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund javascript-obfuscator@4.1.1
+          cp -a protected-dist obfuscated-dist
+          node ops/obfuscate-preview.cjs protected-dist/index.html obfuscated-dist/index.html
+          test -s obfuscated-dist/index.html
+          grep -q INU_APP_VERSION obfuscated-dist/index.html
+          du -ah obfuscated-dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: inu-pos-obfuscated-preview
+          path: obfuscated-dist/
+          retention-days: 7
+          if-no-files-found: error
