@@ -167,7 +167,7 @@ jobs:
                   walk(s.get('suites',[]))
           try:
               walk(json.loads((root/'check/results.json').read_text())['suites'])
-              d['complete']=len(d['tests'])==336 and all(t['status'] in ('expected','unexpected','flaky') for t in d['tests'])
+              d['complete']=len(d['tests'])==354 and all(t['status'] in ('expected','unexpected','flaky') for t in d['tests'])
           except Exception: pass
           (root/'summary/bug-report.json').write_text(json.dumps(d))
           PY
