@@ -20,4 +20,4 @@ Automatic acceptance requires current active server price and matching recorded 
 - Mobile/dark mode and XSS checks; existing sales, stock, cash and reports unchanged.
  
 ## Rollout blockers
-Bambang device not yet registered; Wulan reported zero pending. Telemetry cannot prove all devices are empty. Live RPC definitions and grants must be audited before writing migration. Webhook secret rotation remains urgent and separate. This document does not install SQL or change production behavior.
+As observed on 2026-12-08, Bambang has a registered device with last heartbeat on 2026-12-05 20:39 WIB. Wulan has two registered devices, one reporting on 2026-12-08 09:55 WIB and another last reporting on 2026-12-07 16:51 WIB. All last reports showed zero pending and blocked; stale devices require manual local queue verification. Telemetry cannot prove all devices are empty. Live RPC definitions and grants must be audited before writing migration. Webhook secret rotation remains urgent and separate. This document does not install SQL or change production behavior.
