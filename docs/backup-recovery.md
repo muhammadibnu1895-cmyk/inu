@@ -1,6 +1,6 @@
 # Inu Chicken POS — V11.5.7 Backup & Recovery
 
-Status: RC5 production integrity preflight passed on 2026-12-07; backup availability and restore drill not yet verified.
+Status: RC5 production integrity preflight passed on 2026-12-07. Independent encrypted backup and recovery-test workflow success verified on 2026-12-08. Full application recovery acceptance remains pending.
 
 ## RC5 acceptance gates
 - [x] Production read-only integrity queries executed: no orphan items, duplicate request IDs, pending reviews, unprotected public tables or completed-sale subtotal mismatches detected.
@@ -9,6 +9,8 @@ Status: RC5 production integrity preflight passed on 2026-12-07; backup availabi
 - [ ] Verify independent encrypted backup and checksum.
 - [ ] Restore into a separate approved recovery environment and compare same-recovery-point aggregates using `ops/backup-integrity.sql`.
 - [ ] Record recovery duration and owner acceptance privately.
+
+Independent backup repository workflow evidence (restricted access): encrypted backup run 47724786768 succeeded on 2026-12-07; recovery test run 47638512498 succeeded on 2026-12-06. These workflow conclusions do not independently establish full Auth/RLS/RPC recovery, checksum details, recovery duration, or owner acceptance. No newer backup run was visible at verification; confirm schedule and freshness privately.
 
 Preflight is not a backup. Do not publish financial totals, branch identifiers or backup artifacts in this repository. A successful application CI run does not verify recovery.
 
