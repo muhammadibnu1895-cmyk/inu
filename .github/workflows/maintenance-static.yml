@@ -8,6 +8,7 @@ on:
       - 'version.json'
       - 'service-worker.js'
       - 'supabase/offline-queue-monitor.sql'
+      - 'ops/backup-restore-fixture-regression.cjs'
       - '.github/workflows/maintenance-static.yml'
   workflow_dispatch:
 permissions:
@@ -63,3 +64,5 @@ jobs:
           if not all(checks.values()):
               sys.exit(1)
           PY
+      - name: RC5 isolated backup restore fixture regression
+        run: node ops/backup-restore-fixture-regression.cjs
