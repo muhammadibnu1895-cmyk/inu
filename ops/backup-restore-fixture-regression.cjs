@@ -17,14 +17,19 @@ function verifyFixture(root, manifest) {
   assert.equal(manifest?.format, 'inu-backup-fixture');
   assert.equal(manifest?.schema, 1);
   assert.ok(Array.isArray(manifest.files) && manifest.files.length > 0);
+  const rootReal = fs.realpathSync(root);
   const seen = new Set();
   for (const entry of manifest.files) {
     assert.ok(safePath(entry.path), 'unsafe relative path');
     assert.ok(!seen.has(entry.path), 'duplicate manifest path');
     seen.add(entry.path);
-    const target = path.resolve(root, entry.path);
-    assert.ok(target.startsWith(path.resolve(root) + path.sep), 'path escaped fixture root');
-    const bytes = fs.readFileSync(target);
+    const target = path.resolve(rootReal, entry.path);
+    assert.ok(target.startsWith(rootReal + path.sep), 'path escaped fixture root');
+    const stat = fs.lstatSync(target);
+    assert.ok(stat.isFile() && !stat.isSymbolicLink(), 'payload must be a regular non-symlink file');
+    const realTarget = fs.realpathSync(target);
+    assert.ok(realTarget.startsWith(rootReal + path.sep), 'resolved payload escaped fixture root');
+    const bytes = fs.readFileSync(realTarget);
     assert.equal(bytes.length, entry.size, 'size mismatch: ' + entry.path);
     assert.match(entry.sha256, /^[a-f0-9]{64}$/);
     assert.equal(digest(bytes), entry.sha256, 'checksum mismatch: ' + entry.path);
@@ -51,7 +56,7 @@ try {
   console.log('PASS - size mismatch rejected');
 
   assert.throws(() => verifyFixture(temp, { ...valid, files: [{ ...valid.files[0], path: '../outside' }] }), /unsafe relative path/);
-  console.log('PASS - path traversal rejected');
+  console.log('PASS - POSIX path traversal rejected');
 
   assert.throws(() => verifyFixture(temp, { ...valid, files: [{ ...valid.files[0], path: 'folder\\\\..\\\\outside' }] }), /unsafe relative path/);
   console.log('PASS - Windows path traversal rejected');
@@ -64,7 +69,17 @@ try {
 
   assert.throws(() => verifyFixture(temp, { ...valid, schema: 99 }), /strictly equal/);
   console.log('PASS - unsupported manifest schema rejected');
+
+  const outside = path.join(os.tmpdir(), 'inu-outside-' + process.pid + '.txt');
+  fs.writeFileSync(outside, payload);
+  try {
+    fs.symlinkSync(outside, path.join(temp, 'linked.snapshot.json'));
+    assert.throws(() => verifyFixture(temp, { ...valid, files: [{ ...valid.files[0], path: 'linked.snapshot.json' }] }), /regular non-symlink/);
+    console.log('PASS - symlink payload rejected');
+  } finally {
+    fs.rmSync(outside, { force: true });
+  }
 } finally {
   fs.rmSync(temp, { recursive: true, force: true });
 }
-console.log('RC5 fixture regression: 8/8 passed; no database, credentials, or production backup accessed.');
+console.log('RC5 fixture regression: 9/9 passed; no database, credentials, or production backup accessed.');
