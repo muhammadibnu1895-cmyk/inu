@@ -67,4 +67,4 @@ try {
 } finally {
   fs.rmSync(temp, { recursive: true, force: true });
 }
-console.log('RC5 fixture regression: 7/7 passed; no database, credentials, or production backup accessed.');
+console.log('RC5 fixture regression: 8/8 passed; no database, credentials, or production backup accessed.');
