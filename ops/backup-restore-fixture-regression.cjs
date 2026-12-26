@@ -10,7 +10,8 @@ function digest(buffer) {
 }
 function safePath(name) {
   return typeof name === 'string' && name.length > 0 &&
-    !name.includes(String.fromCharCode(92)) && !name.startsWith('/') &&\n    !/^[a-z]:/i.test(name) && !path.posix.isAbsolute(name) &&
+    !name.includes(String.fromCharCode(92)) && !name.startsWith('/') &&
+    !/^[a-z]:/i.test(name) && !path.posix.isAbsolute(name) &&
     !name.split('/').some(part => !part || part === '.' || part === '..');
 }
 function verifyFixture(root, manifest) {
