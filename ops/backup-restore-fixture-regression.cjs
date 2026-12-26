@@ -62,6 +62,12 @@ try {
   assert.throws(() => verifyFixture(temp, { ...valid, files: [{ ...valid.files[0], path: 'folder\\\\..\\\\outside' }] }), /unsafe relative path/);
   console.log('PASS - Windows path traversal rejected');
 
+  assert.throws(() => verifyFixture(temp, { ...valid, files: [{ ...valid.files[0], path: 'C:/outside/payload.bin' }] }), /unsafe relative path/);
+  console.log('PASS - Windows drive-absolute path rejected');
+
+  assert.throws(() => verifyFixture(temp, { ...valid, files: [{ ...valid.files[0], path: '//server/share/payload.bin' }] }), /unsafe relative path/);
+  console.log('PASS - network/UNC-style absolute path rejected');
+
   assert.throws(() => verifyFixture(temp, { ...valid, files: [valid.files[0], valid.files[0]] }), /duplicate manifest path/);
   console.log('PASS - duplicate manifest path rejected');
 
@@ -83,4 +89,4 @@ try {
 } finally {
   fs.rmSync(temp, { recursive: true, force: true });
 }
-console.log('RC5 fixture regression: 9/9 passed; no database, credentials, or production backup accessed.');
+console.log('RC5 fixture regression: 11/11 passed; no database, credentials, or production backup accessed.');
