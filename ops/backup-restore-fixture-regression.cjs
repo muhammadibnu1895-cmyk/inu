@@ -62,7 +62,7 @@ try {
   assert.throws(() => verifyFixture(temp, { ...valid, files: [{ ...valid.files[0], path: 'missing.snapshot.json' }] }), /ENOENT/);
   console.log('PASS - missing payload rejected');
 
-  assert.throws(() => verifyFixture(temp, { ...valid, schema: 99 }), /strictEqual/);
+  assert.throws(() => verifyFixture(temp, { ...valid, schema: 99 }), /strictly equal/);
   console.log('PASS - unsupported manifest schema rejected');
 } finally {
   fs.rmSync(temp, { recursive: true, force: true });
