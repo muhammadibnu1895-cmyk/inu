@@ -10,7 +10,7 @@ function digest(buffer) {
 }
 function safePath(name) {
   return typeof name === 'string' && name.length > 0 &&
-    !name.includes('\\\\') && !name.startsWith('/') &&
+    !name.includes(String.fromCharCode(92)) && !name.startsWith('/') &&
     !name.split('/').some(part => !part || part === '.' || part === '..');
 }
 function verifyFixture(root, manifest) {
@@ -52,6 +52,9 @@ try {
 
   assert.throws(() => verifyFixture(temp, { ...valid, files: [{ ...valid.files[0], path: '../outside' }] }), /unsafe relative path/);
   console.log('PASS - path traversal rejected');
+
+  assert.throws(() => verifyFixture(temp, { ...valid, files: [{ ...valid.files[0], path: 'folder\\\\..\\\\outside' }] }), /unsafe relative path/);
+  console.log('PASS - Windows path traversal rejected');
 
   assert.throws(() => verifyFixture(temp, { ...valid, files: [valid.files[0], valid.files[0]] }), /duplicate manifest path/);
   console.log('PASS - duplicate manifest path rejected');
