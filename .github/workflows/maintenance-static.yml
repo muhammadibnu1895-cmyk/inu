@@ -1,0 +1,49 @@
+name: INU POS Maintenance Static CI
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'manifest.webmanifest'
+      - 'version.json'
+      - 'service-worker.js'
+      - '.github/workflows/maintenance-static.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  splash-and-release-markers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify splash first-paint and release markers
+        run: |
+          python - <<'PY'
+          import json, pathlib, re, sys
+          root = pathlib.Path('.')
+          html = (root / 'index.html').read_text(encoding='utf-8')
+          manifest = json.loads((root / 'manifest.webmanifest').read_text())
+          version = json.loads((root / 'version.json').read_text())['version']
+          worker = (root / 'service-worker.js').read_text(encoding='utf-8')
+          checks = {
+              'manifest red first background': manifest.get('background_color', '').lower() == '#c91424',
+              'manifest red browser theme': manifest.get('theme_color', '').lower() == '#c91424',
+              'service worker cache matches version': f"inu-pos-v{version}" in worker,
+              'HTML app version marker matches': f"INU_APP_VERSION='{version}'" in html,
+              'HTML secondary version marker matches': f"INU_VERSION142='{version}'" in html,
+              'splash red paint declared in HTML': '#c91424' in html.lower(),
+              'splash element retained': 'inuSplash' in html,
+              'login element retained': 'id="login"' in html,
+              'reduced motion support retained': 'prefers-reduced-motion' in html,
+          }
+          for label, ok in checks.items():
+              print(('PASS' if ok else 'FAIL') + ' - ' + label)
+          if not all(checks.values()):
+              sys.exit(1)
+          PY
