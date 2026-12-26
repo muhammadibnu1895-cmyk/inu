@@ -1,0 +1,53 @@
+name: INU POS Maintenance Static CI
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'manifest.webmanifest'
+      - 'version.json'
+      - 'service-worker.js'
+      - '.github/workflows/maintenance-static.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  splash-and-release-markers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify splash first-paint and release markers
+        run: |
+          python - <<'PY'
+          import json, pathlib, re, sys
+          root = pathlib.Path('.')
+          html = (root / 'index.html').read_text(encoding='utf-8')
+          manifest = json.loads((root / 'manifest.webmanifest').read_text())
+          version = json.loads((root / 'version.json').read_text())['version']
+          worker = (root / 'service-worker.js').read_text(encoding='utf-8')
+          checks = {
+              'manifest red first background': manifest.get('background_color', '').lower() == '#c91424',
+              'manifest red browser theme': manifest.get('theme_color', '').lower() == '#c91424',
+              'service worker cache matches version': f"inu-pos-v{version}" in worker,
+              'HTML app version marker matches': f"INU_APP_VERSION='{version}'" in html,
+              'HTML secondary version marker matches': f"INU_VERSION142='{version}'" in html,
+              'critical first-paint style is in document head': bool(re.search(r'<head[^>]*>\s*<meta[^>]*>.*?<style>', html, re.I | re.S)),
+              'first-paint rule covers html and body before ready': bool(re.search(r'html:not\(\.inu-ready\),html:not\(\.inu-ready\) body\{background:#c91424!important\}', html, re.I)),
+              'first-paint rule precedes body markup': html.lower().find('html:not(.inu-ready)') < html.lower().find('<body'),
+              'splash red paint and smooth fade retained': bool(re.search(r'#inuSplash\{[^}]*background:#c91424[^}]*transition:opacity\s+\.3s\s+ease', html, re.I)),
+              'reduced motion disables splash animation and transition': bool(re.search(r'@media\(prefers-reduced-motion:reduce\)\{#inuSplash[^}]*transition:none', html, re.I)),
+              'splash element retained': 'inuSplash' in html,
+              'login element retained': 'id="login"' in html,
+              'reduced motion support retained': 'prefers-reduced-motion' in html,
+          }
+          for label, ok in checks.items():
+              print(('PASS' if ok else 'FAIL') + ' - ' + label)
+          if not all(checks.values()):
+              sys.exit(1)
+          PY
