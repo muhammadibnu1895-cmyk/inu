@@ -9,6 +9,7 @@ on:
       - 'service-worker.js'
       - 'supabase/offline-queue-monitor.sql'
       - 'ops/backup-restore-fixture-regression.cjs'
+      - 'docs/v11.6-release-gates.md'
       - '.github/workflows/maintenance-static.yml'
   workflow_dispatch:
 permissions:
@@ -33,7 +34,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - name: Verify splash, release markers and offline queue security contract
+      - name: Verify splash, release markers, queue security and release gate evidence
         run: |
           python - <<'PY'
           import json, pathlib, re, sys
@@ -43,12 +44,15 @@ jobs:
           version = json.loads((root / 'version.json').read_text())['version']
           worker = (root / 'service-worker.js').read_text(encoding='utf-8')
           queue = (root / 'supabase/offline-queue-monitor.sql').read_text(encoding='utf-8').lower()
+          gates = (root / 'docs/v11.6-release-gates.md').read_text(encoding='utf-8')
           checks = {
               'manifest red first background': manifest.get('background_color', '').lower() == '#c91424',
               'manifest red browser theme': manifest.get('theme_color', '').lower() == '#c91424',
               'service worker cache matches version': f"inu-pos-v{version}" in worker,
               'HTML app version marker matches': f"INU_APP_VERSION='{version}'" in html,
               'HTML secondary version marker matches': f"INU_VERSION142='{version}'" in html,
+              'release gates name current candidate version': f"Candidate source version: {version}" in gates,
+              'release gates do not claim stable': 'Status: release candidate; not approved for stable deployment.' in gates,
               'critical first-paint style is in document head': bool(re.search(r'<head[^>]*>\s*<meta[^>]*>.*?<style>', html, re.I | re.S)),
               'first-paint rule covers html and body before ready': bool(re.search(r'html:not\(\.inu-ready\),html:not\(\.inu-ready\) body\{background:#c91424!important\}', html, re.I)),
               'first-paint rule precedes body markup': html.lower().find('html:not(.inu-ready)') < html.lower().find('<body'),
