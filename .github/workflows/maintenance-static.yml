@@ -9,6 +9,7 @@ on:
       - 'service-worker.js'
       - 'supabase/offline-queue-monitor.sql'
       - 'ops/backup-restore-fixture-regression.cjs'
+      - 'ops/offline-queue-retention-postgres-regression.sql'
       - 'docs/v11.6-release-gates.md'
       - '.github/workflows/maintenance-static.yml'
   workflow_dispatch:
@@ -17,7 +18,20 @@ permissions:
 jobs:
   splash-and-release-markers:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: inu_queue_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d inu_queue_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v6
         with:
@@ -53,19 +67,19 @@ jobs:
               'HTML secondary version marker matches': f"INU_VERSION142='{version}'" in html,
               'release gates name current candidate version': f"Candidate source version: {version}" in gates,
               'release gates do not claim stable': 'Status: release candidate; not approved for stable deployment.' in gates,
-              'critical first-paint style is in document head': bool(re.search(r'<head[^>]*>\s*<meta[^>]*>.*?<style>', html, re.I | re.S)),
-              'first-paint rule covers html and body before ready': bool(re.search(r'html:not\(\.inu-ready\),html:not\(\.inu-ready\) body\{background:#c91424!important\}', html, re.I)),
+              'critical first-paint style is in document head': bool(re.search(r'<head[^>]*>\\s*<meta[^>]*>.*?<style>', html, re.I | re.S)),
+              'first-paint rule covers html and body before ready': bool(re.search(r'html:not\\(\\.inu-ready\\),html:not\\(\\.inu-ready\\) body\\{background:#c91424!important\\}', html, re.I)),
               'first-paint rule precedes body markup': html.lower().find('html:not(.inu-ready)') < html.lower().find('<body'),
-              'dark-mode body class cannot replace root first-paint canvas': bool(re.search(r'html:not\(\.inu-ready\)[^}]*background:#c91424!important', html, re.I)),
-              'splash red paint and smooth fade retained': bool(re.search(r'#inuSplash\{[^}]*background:#c91424[^}]*transition:opacity\s+\.3s\s+ease', html, re.I)),
-              'reduced motion disables splash animation and transition': bool(re.search(r'@media\(prefers-reduced-motion:reduce\)\{#inuSplash[^}]*transition:none', html, re.I)),
+              'dark-mode body class cannot replace root first-paint canvas': bool(re.search(r'html:not\\(\\.inu-ready\\)[^}]*background:#c91424!important', html, re.I)),
+              'splash red paint and smooth fade retained': bool(re.search(r'#inuSplash\\{[^}]*background:#c91424[^}]*transition:opacity\\s+\\.3s\\s+ease', html, re.I)),
+              'reduced motion disables splash animation and transition': bool(re.search(r'@media\\(prefers-reduced-motion:reduce\\)\\{#inuSplash[^}]*transition:none', html, re.I)),
               'splash element retained': 'inuSplash' in html,
               'login element retained': 'id="login"' in html,
               'reduced motion support retained': 'prefers-reduced-motion' in html,
               'queue table is private and cashier-scoped': 'inu_private.offline_queue_devices' in queue and 'cashier_id uuid not null references public.profiles(id)' in queue,
               'queue profile lifecycle explicitly restricts deletion while evidence exists': 'on delete restrict' in queue and 'on delete cascade' not in queue,
               'existing cashier FK is explicitly replaced for upgraded installations': 'drop constraint if exists offline_queue_devices_cashier_id_fkey' in queue and 'add constraint offline_queue_devices_cashier_id_fkey foreign key (cashier_id)' in queue,
-              'replacement FK is followed by explicit RESTRICT action': bool(re.search(r'add constraint offline_queue_devices_cashier_id_fkey foreign key \(cashier_id\) references public\.profiles\(id\) on delete restrict', queue)),
+              'replacement FK is followed by explicit RESTRICT action': bool(re.search(r'add constraint offline_queue_devices_cashier_id_fkey foreign key \\(cashier_id\\) references public\\.profiles\\(id\\) on delete restrict', queue)),
               'queue table RLS enabled': 'enable row level security' in queue,
               'direct table access revoked': 'revoke all on inu_private.offline_queue_devices from public, anon, authenticated' in queue,
               'report RPC requires active cashier session': "p.role='kasir'" in queue and 'inu_validate_cashier_session' in queue,
@@ -81,5 +95,16 @@ jobs:
           if not all(checks.values()):
               sys.exit(1)
           PY
+      - name: RC4 disposable PostgreSQL migration and retention regression
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: inu_queue_test
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends postgresql-client
+          psql -v ON_ERROR_STOP=1 -f ops/offline-queue-retention-postgres-regression.sql
       - name: RC5 isolated backup restore fixture regression
         run: node ops/backup-restore-fixture-regression.cjs
