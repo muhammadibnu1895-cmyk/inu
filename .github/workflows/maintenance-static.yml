@@ -63,6 +63,7 @@ jobs:
               'login element retained': 'id="login"' in html,
               'reduced motion support retained': 'prefers-reduced-motion' in html,
               'queue table is private and cashier-scoped': 'inu_private.offline_queue_devices' in queue and 'cashier_id uuid not null references public.profiles(id)' in queue,
+              'queue profile lifecycle must preserve device evidence (no cascade delete)': 'on delete cascade' not in queue,
               'queue table RLS enabled': 'enable row level security' in queue,
               'direct table access revoked': 'revoke all on inu_private.offline_queue_devices from public, anon, authenticated' in queue,
               'report RPC requires active cashier session': "p.role='kasir'" in queue and 'inu_validate_cashier_session' in queue,
