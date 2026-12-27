@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -30,7 +30,7 @@ jobs:
           echo "Expected: $EXPECTED_SHA"
           echo "Actual:   $actual"
           test "$actual" = "$EXPECTED_SHA"
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: Verify splash, release markers and offline queue security contract
@@ -49,11 +49,12 @@ jobs:
               'service worker cache matches version': f"inu-pos-v{version}" in worker,
               'HTML app version marker matches': f"INU_APP_VERSION='{version}'" in html,
               'HTML secondary version marker matches': f"INU_VERSION142='{version}'" in html,
-              'critical first-paint style is in document head': bool(re.search(r'<head[^>]*>\s*<meta[^>]*>.*?<style>', html, re.I | re.S)),
-              'first-paint rule covers html and body before ready': bool(re.search(r'html:not\(\.inu-ready\),html:not\(\.inu-ready\) body\{background:#c91424!important\}', html, re.I)),
+              'critical first-paint style is in document head': bool(re.search(r'<head[^>]*>\\s*<meta[^>]*>.*?<style>', html, re.I | re.S)),
+              'first-paint rule covers html and body before ready': bool(re.search(r'html:not\\(\\.inu-ready\\),html:not\\(\\.inu-ready\\) body\\{background:#c91424!important\\}', html, re.I)),
               'first-paint rule precedes body markup': html.lower().find('html:not(.inu-ready)') < html.lower().find('<body'),
-              'splash red paint and smooth fade retained': bool(re.search(r'#inuSplash\{[^}]*background:#c91424[^}]*transition:opacity\s+\.3s\s+ease', html, re.I)),
-              'reduced motion disables splash animation and transition': bool(re.search(r'@media\(prefers-reduced-motion:reduce\)\{#inuSplash[^}]*transition:none', html, re.I)),
+              'dark-mode body class cannot replace root first-paint canvas': bool(re.search(r'html:not\\(\\.inu-ready\\)[^}]*background:#c91424!important', html, re.I)),
+              'splash red paint and smooth fade retained': bool(re.search(r'#inuSplash\\{[^}]*background:#c91424[^}]*transition:opacity\\s+\\.3s\\s+ease', html, re.I)),
+              'reduced motion disables splash animation and transition': bool(re.search(r'@media\\(prefers-reduced-motion:reduce\\)\\{#inuSplash[^}]*transition:none', html, re.I)),
               'splash element retained': 'inuSplash' in html,
               'login element retained': 'id="login"' in html,
               'reduced motion support retained': 'prefers-reduced-motion' in html,
