@@ -89,4 +89,49 @@ try {
 } finally {
   fs.rmSync(temp, { recursive: true, force: true });
 }
-console.log('RC5 fixture regression: 11/11 passed; no database, credentials, or production backup accessed.');
+
+  // Disposable authenticated-encryption round-trip: generated key/nonce exist only in this process.
+  const restoreDir = path.join(temp, 'isolated-restore');
+  fs.mkdirSync(restoreDir);
+  const fixtureKey = crypto.randomBytes(32);
+  const fixtureIv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', fixtureKey, fixtureIv);
+  const encrypted = Buffer.concat([cipher.update(payload), cipher.final()]);
+  const authTag = cipher.getAuthTag();
+  const decrypted = crypto.createDecipheriv('aes-256-gcm', fixtureKey, fixtureIv);
+  decrypted.setAuthTag(authTag);
+  const restored = Buffer.concat([decrypted.update(encrypted), decrypted.final()]);
+  fs.writeFileSync(path.join(restoreDir, 'sales.snapshot.json'), restored);
+  assert.deepEqual(fs.readFileSync(path.join(restoreDir, 'sales.snapshot.json')), payload);
+  console.log('PASS - AES-256-GCM fixture decrypts into isolated restore directory');
+
+  assert.throws(() => {
+    const wrongKey = crypto.randomBytes(32);
+    const dec = crypto.createDecipheriv('aes-256-gcm', wrongKey, fixtureIv);
+    dec.setAuthTag(authTag);
+    dec.update(encrypted);
+    dec.final();
+  }, /authenticate|Unsupported state|unable to authenticate/i);
+  console.log('PASS - wrong ephemeral key rejected');
+
+  assert.throws(() => {
+    const tampered = Buffer.from(encrypted);
+    tampered[0] ^= 0x01;
+    const dec = crypto.createDecipheriv('aes-256-gcm', fixtureKey, fixtureIv);
+    dec.setAuthTag(authTag);
+    dec.update(tampered);
+    dec.final();
+  }, /authenticate|Unsupported state|unable to authenticate/i);
+  console.log('PASS - modified ciphertext rejected by authentication tag');
+
+  assert.throws(() => {
+    const tamperedTag = Buffer.from(authTag);
+    tamperedTag[0] ^= 0x01;
+    const dec = crypto.createDecipheriv('aes-256-gcm', fixtureKey, fixtureIv);
+    dec.setAuthTag(tamperedTag);
+    dec.update(encrypted);
+    dec.final();
+  }, /authenticate|Unsupported state|unable to authenticate/i);
+  console.log('PASS - modified authentication tag rejected');
+
+console.log('RC5 isolated fixture regression: 15/15 passed; ephemeral test key only; no database, credentials, or production backup accessed.');
