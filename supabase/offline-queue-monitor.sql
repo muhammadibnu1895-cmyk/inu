@@ -1,6 +1,6 @@
 BEGIN;
 CREATE TABLE IF NOT EXISTS inu_private.offline_queue_devices (
- cashier_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+ cashier_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
  device_id uuid NOT NULL,
  branch_id uuid NOT NULL REFERENCES public.branches(id),
  pending integer NOT NULL CHECK (pending >= 0),
