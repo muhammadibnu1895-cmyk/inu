@@ -86,9 +86,6 @@ try {
   } finally {
     fs.rmSync(outside, { force: true });
   }
-} finally {
-  fs.rmSync(temp, { recursive: true, force: true });
-}
 
   // Disposable authenticated-encryption round-trip: generated key/nonce exist only in this process.
   const restoreDir = path.join(temp, 'isolated-restore');
@@ -135,3 +132,6 @@ try {
   console.log('PASS - modified authentication tag rejected');
 
 console.log('RC5 isolated fixture regression: 15/15 passed; ephemeral test key only; no database, credentials, or production backup accessed.');
+} finally {
+  fs.rmSync(temp, { recursive: true, force: true });
+}
