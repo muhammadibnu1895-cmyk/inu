@@ -1,6 +1,6 @@
 BEGIN;
 CREATE TABLE IF NOT EXISTS inu_private.offline_queue_devices (
- cashier_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+ cashier_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
  device_id uuid NOT NULL,
  branch_id uuid NOT NULL REFERENCES public.branches(id),
  pending integer NOT NULL CHECK (pending >= 0),
@@ -8,6 +8,9 @@ CREATE TABLE IF NOT EXISTS inu_private.offline_queue_devices (
  last_seen timestamptz NOT NULL DEFAULT now(),
  PRIMARY KEY (cashier_id, device_id)
 );
+-- Reconcile existing installations too: CREATE TABLE IF NOT EXISTS does not change an old FK.
+ALTER TABLE inu_private.offline_queue_devices DROP CONSTRAINT IF EXISTS offline_queue_devices_cashier_id_fkey;
+ALTER TABLE inu_private.offline_queue_devices ADD CONSTRAINT offline_queue_devices_cashier_id_fkey FOREIGN KEY (cashier_id) REFERENCES public.profiles(id) ON DELETE RESTRICT;
 ALTER TABLE inu_private.offline_queue_devices ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON inu_private.offline_queue_devices FROM PUBLIC, anon, authenticated;
 CREATE OR REPLACE FUNCTION public.inu_queue_report(p_device uuid,p_pending integer,p_blocked integer)
