@@ -83,14 +83,14 @@ BEGIN
     RAISE EXCEPTION 'fresh-install table did not install ON DELETE RESTRICT (confdeltype=%)', action;
   END IF;
   RAISE NOTICE 'PASS: fresh-install queue FK uses ON DELETE RESTRICT';
-END $;
+END $$;
 
 -- A fresh-install FK must also retain actual device evidence on attempted deletion.
 INSERT INTO inu_private.offline_queue_devices(cashier_id,device_id,branch_id,pending,blocked)
 VALUES ('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000004',
         '00000000-0000-0000-0000-000000000001',3,2);
 
-DO $
+DO $$
 DECLARE retained integer;
 BEGIN
   BEGIN
@@ -108,4 +108,4 @@ BEGIN
     RAISE EXCEPTION 'fresh-install queue evidence was not retained';
   END IF;
   RAISE NOTICE 'PASS: fresh-install queue evidence retained after rejected deletion';
-END $;
+END $$;
