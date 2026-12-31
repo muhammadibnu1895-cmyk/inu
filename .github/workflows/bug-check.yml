@@ -114,6 +114,7 @@ jobs:
           test.beforeEach(async({page})=>{
             await page.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin==='http://127.0.0.1:8765')return r.continue();if(u.pathname.endsWith('/supabase.min.js'))return r.fulfill({contentType:'application/javascript',body:'window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:null}})}})};'});if(u.pathname.endsWith('/xlsx.full.min.js'))return r.fulfill({contentType:'application/javascript',body:'window.XLSX={};'});return r.abort();});
             await page.goto('/index.html');
+            await page.evaluate(()=>{document.body.classList.add('logged-in');const login=$('login'),app=$('app'),panel=$('attendancePanel'),splash=$('inuSplash');if(login)login.style.display='none';if(app)app.style.display='block';if(panel)panel.hidden=false;if(splash)splash.style.display='none';});
           });
           test('Attendance: monitoring controls exist',async({page})=>{
             for(const id of ['attendancePanel','attendanceMonth','attendanceEmployee','attendanceBranch','attendanceStatusFilter','attendanceDateFilter','attendanceCalendar','attendanceSalarySummary','attendanceRows'])await expect(page.locator('#'+id)).toHaveCount(1);
